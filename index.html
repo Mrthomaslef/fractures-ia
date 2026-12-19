@@ -405,7 +405,7 @@ async function gate() {
     if (!(await tryKey(key))) { $("#err").textContent = "Code incorrect."; $("#ok").textContent = "Déverrouiller"; navigator.vibrate?.(60); return; }
     const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key)); sessionStorage.setItem("fx_k", btoa(String.fromCharCode(...raw)));
     D = await unlock(key); C = D.cases; go((location.hash || "#resultats").slice(1)); };
-  $("#ok").onclick = submit; $("#code").onkeydown = e => e.key === "Enter" && submit(); $("#code").focus();
+  $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 gate();
 
