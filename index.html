@@ -23,7 +23,7 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 .muted{color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .card{background:var(--panel);border:1px solid #22303d;border-radius:var(--r);overflow:hidden;cursor:pointer}
-.card .th{aspect-ratio:1;background:#000;display:flex;align-items:center;justify-content:center;position:relative}
+.card .th{aspect-ratio:4/3;background:#000;display:flex;align-items:center;justify-content:center;position:relative}
 .card .th img{max-width:100%;max-height:100%}
 .card .b{padding:8px;font-size:13px}
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;margin:1px 2px 1px 0}
@@ -31,7 +31,7 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .filters select,.filters input{background:var(--panel);color:var(--txt);border:1px solid #2a3a49;border-radius:8px;padding:7px 10px;max-width:100%}
 .case{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
-@media (max-width:820px){.case{grid-template-columns:1fr}}
+@media (max-width:820px){.case{grid-template-columns:1fr}.case>div:last-child{order:-1}}
 .viewer{background:#000;border-radius:var(--r);position:relative;overflow:hidden;touch-action:none}
 .viewer .stage{position:relative;display:inline-block;transform-origin:0 0}
 .viewer img{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none}
@@ -71,6 +71,12 @@ th{color:var(--mut);font-weight:600}
 .lock .big{font-size:42px}
 .kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
 .kpi div{background:var(--panel);border-radius:var(--r);padding:10px}.kpi b{display:block;font-size:22px}
+.chips{display:flex;gap:3px;margin:4px 0}
+.chip{flex:1;text-align:center;border-radius:6px;padding:2px 0;font-size:11px;font-weight:700;line-height:1.3}
+.chip small{display:block;font-weight:500;font-size:9px;opacity:.8}
+.c-pos{background:#5a1f1f;color:#ffc2c2}.c-neg{background:#173a28;color:#a8ecc6}.c-dou{background:#3c2456;color:#e0c8ff}.c-na{background:#26323d;color:#7f93a5}
+.who td{vertical-align:middle}.who .sw{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.thumbs .tw2{position:relative;flex:none}.thumbs .mk{position:absolute;bottom:3px;left:3px;display:flex;gap:2px}.thumbs .mk i{width:8px;height:8px;border-radius:50%;display:block;border:1px solid #000}
 #ptr{position:fixed;top:0;left:0;right:0;height:0;display:flex;align-items:flex-end;justify-content:center;color:var(--mut);font-size:13px;z-index:30;overflow:hidden;transition:height .15s}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
 .fs{position:fixed;inset:0;background:#000;z-index:50;display:none;align-items:center;justify-content:center}
@@ -109,6 +115,13 @@ function fxPill(v, prob) {
   if (v === undefined || v === null || v === "") return '<span class="pill p-na">—</span>';
   return v ? `<span class="pill p-pos">FX${prob != null ? " " + Math.round(prob) + "%" : ""}</span>` : `<span class="pill p-neg">Non${prob != null ? " " + Math.round(prob) + "%" : ""}</span>`;
 }
+function chip(lbl, v) {   // v: true/false/"POS"/"DOUTE"/"NEG"/null
+  const cls = v === "DOUTE" ? "c-dou" : (v === true || v === "POS") ? "c-pos" : (v === false || v === "NEG") ? "c-neg" : "c-na";
+  const txt = v === "DOUTE" ? "?" : (v === true || v === "POS") ? "FX" : (v === false || v === "NEG") ? "—" : "·";
+  return `<div class="chip ${cls}">${txt}<small>${lbl}</small></div>`;
+}
+function chips(c) { const r = refOf(c);
+  return `<div class="chips">${chip("Gleamer", c.gleamer || null)}${chip("Neon", c.neon1 ? !!c.neon1.fracture : null)}${chip("Opus", c.opus1 ? !!c.opus1.fracture : null)}${chip("Consensus", c.consensus ? !!c.consensus.fracture : null)}${r ? chip("Réf.", r.fx) : ""}</div>`; }
 function gPill(g) { return g === "POS" ? '<span class="pill p-pos">Gleamer POS</span>' : g === "DOUTE" ? '<span class="pill p-dou">Gleamer DOUTE</span>' : g === "NEG" ? '<span class="pill p-neg">Gleamer NEG</span>' : ""; }
 function refOf(c) {  // référence : relecture locale > reference.csv
   const s = store.get(); const r = (s.answers || {})[c.id];
@@ -143,8 +156,8 @@ function viewer(el, src, boxes, opts = {}) {
   const apply = () => { st.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
   const filt = () => { img.style.filter = `brightness(${opts.b || 1}) contrast(${opts.c || 1}) ${opts.inv ? "invert(1)" : ""}`; };
   filt();
-  svg.innerHTML = (boxes || []).map(([b, col, lab]) => { const [x0, y0, x1, y1] = b.boite.map(Number);
-    return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${col}" stroke-width="0.006" vector-effect="non-scaling-stroke" style="stroke-width:2.5px"/>` +
+  svg.innerHTML = (boxes || []).map(([b, col, lab, dash]) => { const [x0, y0, x1, y1] = b.boite.map(Number);
+    return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${col}" vector-effect="non-scaling-stroke" style="stroke-width:${dash ? 2 : 3}px${dash ? ";stroke-dasharray:6 4" : ""}"/>` +
       (lab ? `<text x="${x0}" y="${Math.max(0.03, y0 - 0.01)}" fill="${col}" font-size="0.032" style="paint-order:stroke;stroke:#000;stroke-width:0.006">${esc(lab).slice(0, 40)}</text>` : ""); }).join("");
   el.onwheel = e => { e.preventDefault(); const k = e.deltaY < 0 ? 1.15 : 1 / 1.15; const r = el.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top; x = mx - (mx - x) * k; y = my - (my - y) * k; s *= k; if (s < 1) { s = 1; x = 0; y = 0; } apply(); };
@@ -169,29 +182,31 @@ function tabResultats() {
     <input id="q" placeholder="Rechercher (cas, os, région…)" value="${esc(filt.q)}">
     <select id="fg"><option value="">Gleamer : tous</option><option>POS</option><option>DOUTE</option><option>NEG</option></select>
     <select id="fc"><option value="">Consensus IA : tous</option><option value="1">Fracture</option><option value="0">Pas de fracture</option></select>
-    <select id="fd"><option value="">Concordance : toutes</option><option value="dis">IA ≠ Gleamer</option><option value="nn">Neon ≠ Opus (T1)</option><option value="ref">IA ≠ référence</option></select>
-  </div><div class="legend" style="margin-bottom:10px"><span><span class="dot" style="background:var(--cons)"></span> consensus</span><span><span class="dot" style="background:var(--neon)"></span> Neon</span><span><span class="dot" style="background:var(--opus)"></span> Opus</span></div>
+    <select id="fz"><option value="">Région : toutes</option>${[...new Set(C.map(c => c.zone))].sort().map(z => `<option>${esc(z)}</option>`).join("")}</select>
+    <select id="fd"><option value="">Concordance : toutes</option><option value="dis">IA ≠ Gleamer</option><option value="nn">Neon ≠ Opus (T1)</option><option value="g3">Gleamer + / Neon − / Opus −</option><option value="ref">IA ≠ référence</option></select>
+  </div><div class="legend" style="margin-bottom:10px"><span>Pastilles : <b style="color:#ffc2c2">FX</b> fracture · <b style="color:#a8ecc6">—</b> pas de fracture · <b style="color:#e0c8ff">?</b> doute (Gleamer)</span><span>Neon et Opus = lecture indépendante (tour 1, vote de 3 exécutions) ; Consensus = après confrontation (tour 2)</span></div>
   <div class="grid" id="grid"></div>`;
-  $("#fg").value = filt.g; $("#fc").value = filt.c; $("#fd").value = filt.d;
+  $("#fg").value = filt.g; $("#fc").value = filt.c; $("#fd").value = filt.d; $("#fz").value = filt.z || "";
   const draw = () => {
     const list = C.filter(c => {
       const t = JSON.stringify([c.id, c.region, c.consensus?.localisation, c.neon1?.localisation, c.opus1?.localisation]).toLowerCase();
       if (filt.q && !t.includes(filt.q.toLowerCase())) return false;
       if (filt.g && c.gleamer !== filt.g) return false;
+      if (filt.z && c.zone !== filt.z) return false;
       if (filt.c && String(+!!c.consensus?.fracture) !== filt.c) return false;
       const gp = c.gleamer === "POS" || c.gleamer === "DOUTE";
       if (filt.d === "dis" && !!c.consensus?.fracture === gp) return false;
       if (filt.d === "nn" && !!c.neon1?.fracture === !!c.opus1?.fracture) return false;
+      if (filt.d === "g3" && !(gp && !c.neon1?.fracture && !c.opus1?.fracture)) return false;
       if (filt.d === "ref") { const r = refOf(c); if (!r || r.fx === !!c.consensus?.fracture) return false; }
       return true; });
     $("#grid").innerHTML = list.map(c => `<div class="card" data-id="${c.id}"><div class="th"><img loading="lazy" src="${c.images[0]}" alt=""></div>
-      <div class="b"><b>${c.id}</b> <span class="muted">${esc(c.region.replace("Radiographie ", ""))}</span><br>${gPill(c.gleamer)}
-      <span class="pill" style="background:#3b3200;color:var(--cons)">IA ${c.consensus?.fracture ? "FX" : "Non"}</span>
-      <div class="muted" style="font-size:12px;margin-top:3px">${esc((c.consensus?.localisation || "").slice(0, 60))}</div></div></div>`).join("") || '<p class="muted">Aucun cas.</p>';
+      <div class="b"><b>${c.id}</b> <span class="muted">${esc(c.zone || c.region.replace("Radiographie ", ""))}</span>${chips(c)}
+      <div class="muted" style="font-size:12px;margin-top:3px">${esc((c.consensus?.fracture ? c.consensus.localisation : (c.neon1?.fracture ? "Neon : " + c.neon1.localisation : c.opus1?.fracture ? "Opus : " + c.opus1.localisation : "")) || "").slice(0, 70)}</div></div></div>`).join("") || '<p class="muted">Aucun cas.</p>';
     document.querySelectorAll(".card").forEach(e => e.onclick = () => openCase(e.dataset.id));
   };
   $("#q").oninput = e => { filt.q = e.target.value; draw(); };
-  ["fg", "fc", "fd"].forEach(id => $("#" + id).onchange = e => { filt[{ fg: "g", fc: "c", fd: "d" }[id]] = e.target.value; draw(); });
+  ["fg", "fc", "fd", "fz"].forEach(id => $("#" + id).onchange = e => { filt[{ fg: "g", fc: "c", fd: "d", fz: "z" }[id]] = e.target.value; draw(); });
   draw();
 }
 function readerPanel(title, col, l, t2) {
@@ -204,35 +219,44 @@ function readerPanel(title, col, l, t2) {
 }
 function openCase(id) {
   const c = C.find(x => x.id === id), m = $("#main"); let cur = 0;
-  const show = { cons: true, neon: false, opus: false }, fil = { b: 1, c: 1, inv: false };
+  const show = { cons: true, neon: true, opus: true }, fil = { b: 1, c: 1, inv: false };
   const r = refOf(c);
   m.innerHTML = `<p><button class="btn" id="back">← Tous les cas</button> <b style="margin-left:8px">${c.id}</b> <span class="muted">${esc(c.region)}</span></p>
   <div class="case"><div>
     <div class="viewer" id="vw"></div>
-    <div class="tools"><label><input type="checkbox" id="sc" checked> consensus</label><label><input type="checkbox" id="sn"> Neon</label><label><input type="checkbox" id="so"> Opus</label>
+    <div class="tools"><span class="legend"><span><span class="sw" style="display:inline-block;width:18px;border-top:3px solid #ffd000;vertical-align:middle"></span> consensus</span><span><span style="display:inline-block;width:18px;border-top:2px dashed #38c8ff;vertical-align:middle"></span> Neon</span><span><span style="display:inline-block;width:18px;border-top:2px dashed #ff8a3c;vertical-align:middle"></span> Opus</span></span>
       <label>Lum. <input type="range" id="lb" min="0.4" max="2" step="0.05" value="1"></label><label>Contr. <input type="range" id="lc" min="0.5" max="3" step="0.05" value="1"></label>
       <label><input type="checkbox" id="li"> inverser</label><button class="btn" id="fsb">⛶ plein écran</button></div>
     <div class="thumbs" id="th"></div><p class="muted" style="font-size:12px">Molette / pincer pour zoomer, glisser pour déplacer, double-clic pour le plein écran.</p></div>
   <div>
-    <div class="panel"><h3>Synthèse</h3>${gPill(c.gleamer)} <span class="pill" style="background:#3b3200;color:var(--cons)">Consensus IA ${c.consensus?.fracture ? "FX" : "Non"} ${c.consensus?.probabilite ?? ""}%</span>
-      <span class="muted" style="font-size:12px">${esc(c.consensus?.accord || "")}</span>
-      <div style="margin-top:6px">Référence : ${r ? fxPill(r.fx) + `<span class="muted" style="font-size:12px"> (${r.src === "relecture" ? "votre relecture" : "reference.csv"})</span>` : '<span class="muted">à établir (onglet Relecteur)</span>'}</div>
-      <div style="margin-top:6px"><b>${esc(c.consensus?.localisation || "")}</b><div class="muted">${esc(c.consensus?.type || "")}</div></div>
-      <details open><summary>Compte-rendu consensus (rédigé par ${esc(c.consensus?.source || "")})</summary><div class="cr">${esc(c.consensus?.cr || "")}</div></details></div>
+    <div class="panel"><h3>Qui a positivé quoi ?</h3><div class="tw"><table class="who">
+      <tr><th>Lecteur</th><th>Verdict</th><th>Localisation</th><th>Cadre</th></tr>
+      <tr><td>Gleamer BoneView</td><td>${chip("", c.gleamer || null)}</td><td class="muted">${c.gleamer === "NEG" ? "—" : "cadre Gleamer non capturé"}</td><td></td></tr>
+      <tr><td><span class="sw" style="border-color:#38c8ff;border-top-style:dashed"></span>Neon <span class="muted" style="font-size:11px">T1 · ${esc(c.neon1?.votes || "")}</span></td><td>${chip(Math.round(c.neon1?.probabilite ?? 0) + " %", c.neon1 ? !!c.neon1.fracture : null)}</td><td>${esc(c.neon1?.fracture ? c.neon1.localisation : "—")}</td><td><input type="checkbox" id="sn" ${(c.neon1?.annotations || []).length ? "checked" : "disabled"}></td></tr>
+      <tr><td><span class="sw" style="border-color:#ff8a3c;border-top-style:dashed"></span>Opus <span class="muted" style="font-size:11px">T1 · ${esc(c.opus1?.votes || "")}</span></td><td>${chip(Math.round(c.opus1?.probabilite ?? 0) + " %", c.opus1 ? !!c.opus1.fracture : null)}</td><td>${esc(c.opus1?.fracture ? c.opus1.localisation : "—")}</td><td><input type="checkbox" id="so" ${(c.opus1?.annotations || []).length ? "checked" : "disabled"}></td></tr>
+      <tr><td><span class="sw" style="border-color:#ffd000"></span><b>Consensus</b> <span class="muted" style="font-size:11px">T2 · ${esc(c.consensus?.accord || "")}</span></td><td>${chip(Math.round(c.consensus?.probabilite ?? 0) + " %", c.consensus ? !!c.consensus.fracture : null)}</td><td><b>${esc(c.consensus?.fracture ? c.consensus.localisation : "—")}</b></td><td><input type="checkbox" id="sc" ${(c.consensus?.annotations || []).length ? "checked" : "disabled"}></td></tr>
+      <tr><td>Référence</td><td>${r ? chip("", r.fx) : chip("", null)}</td><td class="muted" colspan="2">${r ? (r.src === "relecture" ? "votre relecture" : "reference.csv") : "à établir (onglet Relecteur)"}</td></tr>
+    </table></div>
+    ${c.consensus?.fracture ? `<div class="muted" style="margin-top:6px">${esc(c.consensus.type || "")}</div>` : ""}
+    <details ${c.consensus?.fracture ? "open" : ""}><summary>Compte-rendu consensus (rédigé par ${esc(c.consensus?.source || "")})</summary><div class="cr">${esc(c.consensus?.cr || "")}</div></details></div>
     ${readerPanel("Gemini 4 Neon — tour 1", "var(--neon)", c.neon1, c.neon2)}
     ${readerPanel("Claude Opus 5.5 — tour 1", "var(--opus)", c.opus1, c.opus2)}
     <div class="panel"><h3>Stabilité (3 exécutions)</h3><div class="muted" style="font-size:13px">Neon : ${c.runs.neon.map(v => v ? "FX" : "—").join(" · ")}<br>Opus : ${c.runs.opus.map(v => v ? "FX" : "—").join(" · ")}</div></div>
   </div></div>`;
   let V;
   const boxesFor = name => { const out = [];
-    if (show.cons) (c.consensus?.annotations || []).forEach(b => b.image === name && out.push([b, "#ffd000", b.label]));
-    if (show.neon) (c.neon1?.annotations || []).forEach(b => b.image === name && out.push([b, "#38c8ff", "Neon"]));
-    if (show.opus) (c.opus1?.annotations || []).forEach(b => b.image === name && out.push([b, "#ff8a3c", "Opus"]));
+    if (show.neon) (c.neon1?.annotations || []).forEach(b => b.image === name && out.push([b, "#38c8ff", "Neon", true]));
+    if (show.opus) (c.opus1?.annotations || []).forEach(b => b.image === name && out.push([b, "#ff8a3c", "Opus", true]));
+    if (show.cons) (c.consensus?.annotations || []).forEach(b => b.image === name && out.push([b, "#ffd000", `Consensus (cadre ${c.consensus.source}) : ` + (b.label || ""), false]));
     return out; };
   const nm = i => (c.names || c.images.map(x => x.split("/").pop()))[i];
   const render = () => { const src = c.images[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), fil);
-    $("#th").innerHTML = c.images.map((s, i) => `<img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}">`).join("");
+    const who = i => [["neon1", "#38c8ff"], ["opus1", "#ff8a3c"], ["consensus", "#ffd000"]].filter(([k]) => (c[k]?.annotations || []).some(b => b.image === nm(i))).map(([, col]) => `<i style="background:${col}"></i>`).join("");
+    $("#th").innerHTML = c.images.map((s, i) => `<span class="tw2"><img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}"><span class="mk">${who(i)}</span></span>`).join("");
     document.querySelectorAll("#th img").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
+  // ouvre directement l'image où se trouve le cadre du consensus (sinon d'un lecteur)
+  const firstAnn = [c.consensus, c.neon1, c.opus1].flatMap(l => l?.annotations || [])[0];
+  if (firstAnn) { const k = (c.names || c.images.map(x => x.split("/").pop())).indexOf(firstAnn.image); if (k >= 0) cur = k; }
   render();
   $("#back").onclick = () => tabResultats();
   $("#sc").onchange = e => { show.cons = e.target.checked; render(); };
@@ -274,7 +298,11 @@ function tabStats() {
     readers.slice(2).map(([n, f]) => { const p = C.map(f); const N = p.length, po = p.filter((v, i) => v === g[i]).length / N, pa = p.filter(Boolean).length / N, pb = g.filter(Boolean).length / N, pe = pa * pb + (1 - pa) * (1 - pb);
       return `<tr><td>${n}</td><td>${p.filter(Boolean).length}/${N}</td><td>${Math.round(100 * po)} %</td><td>${((po - pe) / (1 - pe)).toFixed(2)}</td><td>${p.filter((v, i) => !v && g[i]).length}</td><td>${p.filter((v, i) => v && !g[i]).length}</td></tr>`; }).join("") +
     `</table></div></div>`;
+  h += `<div class="doc" style="max-width:none">${md(D.docs.comparaison || "")}</div>`;
   $("#main").innerHTML = h;
+  // les identifiants de cas deviennent cliquables
+  document.querySelectorAll(".doc td").forEach(td => { if (/CAS\d{3}/.test(td.textContent)) td.innerHTML = td.textContent.replace(/CAS\d{3}/g, m => `<a href="#" data-c="${m}" style="color:var(--acc)">${m}</a>`); });
+  document.querySelectorAll(".doc a[data-c]").forEach(a => a.onclick = e => { e.preventDefault(); location.hash = "resultats"; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === "resultats")); openCase(a.dataset.c); });
 }
 
 /* ---------- MANUSCRIT / MÉTHODES ---------- */
