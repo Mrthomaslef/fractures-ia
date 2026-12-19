@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1720">
+<title>Fractures IA — Neon · Opus · Gleamer (Cochin)</title>
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#0f1720;--panel:#16212c;--panel2:#1d2b38;--txt:#e6edf3;--mut:#8aa0b3;--acc:#f2b705;--neon:#38c8ff;--opus:#ff8a3c;--cons:#ffd000;--ok:#3ccf7a;--ko:#ff5a5a;--doute:#c08cff;--r:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:contain;touch-action:manipulation}
+button,input,select,textarea{font:inherit;touch-action:manipulation}
+header{position:sticky;top:0;z-index:20;background:rgba(15,23,32,.95);backdrop-filter:blur(8px);border-bottom:1px solid #22303d;padding:10px 14px calc(8px) 14px}
+header h1{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+header h1 img{width:26px;height:26px}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav button{flex:none;border:1px solid #2a3a49;background:var(--panel);color:var(--txt);border-radius:999px;padding:7px 14px;cursor:pointer}
+nav button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:14px}
+.muted{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid #22303d;border-radius:var(--r);overflow:hidden;cursor:pointer}
+.card .th{aspect-ratio:1;background:#000;display:flex;align-items:center;justify-content:center;position:relative}
+.card .th img{max-width:100%;max-height:100%}
+.card .b{padding:8px;font-size:13px}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;margin:1px 2px 1px 0}
+.p-pos{background:#4a1d1d;color:#ffb4b4}.p-neg{background:#173a28;color:#9fe8bf}.p-dou{background:#35214d;color:#dcc2ff}.p-na{background:#2a3a49;color:var(--mut)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters select,.filters input{background:var(--panel);color:var(--txt);border:1px solid #2a3a49;border-radius:8px;padding:7px 10px;max-width:100%}
+.case{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.case{grid-template-columns:1fr}}
+.viewer{background:#000;border-radius:var(--r);position:relative;overflow:hidden;touch-action:none}
+.viewer .stage{position:relative;display:inline-block;transform-origin:0 0}
+.viewer img{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none}
+.viewer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.thumbs img{height:64px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#000}
+.thumbs img.on{border-color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.tools label{display:flex;align-items:center;gap:4px}
+.tools input[type=range]{width:110px}
+.panel{background:var(--panel);border:1px solid #22303d;border-radius:var(--r);padding:12px;margin-bottom:10px}
+.panel h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cr{white-space:pre-wrap;font-size:13px;background:var(--panel2);border-radius:8px;padding:8px;margin-top:6px}
+details summary{cursor:pointer;color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+.tw{overflow-x:auto}
+th,td{border-bottom:1px solid #22303d;padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.doc{background:var(--panel);border-radius:var(--r);padding:18px 20px;max-width:880px;margin:0 auto;overflow-wrap:anywhere}
+.doc h1{font-size:22px}.doc h2{font-size:18px;border-bottom:1px solid #2a3a49;padding-bottom:4px}.doc h3{font-size:16px}
+.doc blockquote{border-left:4px solid var(--acc);margin:10px 0;padding:6px 12px;background:var(--panel2);border-radius:0 8px 8px 0}
+.doc code{background:var(--panel2);padding:1px 5px;border-radius:4px}
+.doc pre{background:var(--panel2);padding:10px;border-radius:8px;overflow:auto}
+.doc a{color:var(--neon)}
+.subnav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.btn{background:var(--panel2);color:var(--txt);border:1px solid #2a3a49;border-radius:10px;padding:9px 14px;cursor:pointer}
+.btn.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+.btn.ok{background:#1f5136;border-color:#2c7a50}.btn.ko{background:#5a2020;border-color:#8a2c2c}
+.btn.sel{outline:3px solid var(--acc)}
+.rev{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.rev{grid-template-columns:1fr}}
+.form label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+.form input[type=text],.form textarea{width:100%;background:var(--panel2);color:var(--txt);border:1px solid #2a3a49;border-radius:8px;padding:8px}
+.bar{height:8px;background:#22303d;border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.lock{text-align:center;padding:40px 16px}
+.lock .big{font-size:42px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.kpi div{background:var(--panel);border-radius:var(--r);padding:10px}.kpi b{display:block;font-size:22px}
+#ptr{position:fixed;top:0;left:0;right:0;height:0;display:flex;align-items:flex-end;justify-content:center;color:var(--mut);font-size:13px;z-index:30;overflow:hidden;transition:height .15s}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.fs{position:fixed;inset:0;background:#000;z-index:50;display:none;align-items:center;justify-content:center}
+.fs.on{display:flex}.fs .viewer{width:100%;height:100%;border-radius:0;display:flex;align-items:center;justify-content:center}
+.fs .viewer img{max-height:100vh}
+.fs .x{position:absolute;top:12px;right:12px;z-index:3}
+</style>
+</head>
+<body>
+<div id="ptr">↓ relâcher pour actualiser</div>
+<header>
+  <h1><img src="icon.svg" alt="">Fractures aux urgences — Gemini Neon · Claude Opus · Gleamer BoneView</h1>
+  <nav id="nav">
+    <button data-t="resultats">Résultats annotés</button>
+    <button data-t="stats">Statistiques</button>
+    <button data-t="manuscrit">Manuscrit</button>
+    <button data-t="methodes">Méthodes & prompts</button>
+    <button data-t="relecteur">🔒 Relecteur (aveugle)</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div class="fs" id="fs"><button class="btn x" id="fsx">✕ Fermer</button><div class="viewer" id="fsv"></div></div>
+<script src="data/embedded_data.js" onerror="void 0"></script>
+<script>
+let D = null, C = [];
+const $ = (s, e = document) => e.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LS = "bench_fx_relecture_v1";
+const store = { get() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } }, set(v) { localStorage.setItem(LS, JSON.stringify(v)); } };
+
+/* ---------- mode aveugle : tant qu'une relecture est en cours, les résultats sont verrouillés ---------- */
+function blindActive() { const s = store.get(); return s.reviewer && !s.unlocked; }
+
+/* ---------- utilitaires ---------- */
+function fxPill(v, prob) {
+  if (v === undefined || v === null || v === "") return '<span class="pill p-na">—</span>';
+  return v ? `<span class="pill p-pos">FX${prob != null ? " " + Math.round(prob) + "%" : ""}</span>` : `<span class="pill p-neg">Non${prob != null ? " " + Math.round(prob) + "%" : ""}</span>`;
+}
+function gPill(g) { return g === "POS" ? '<span class="pill p-pos">Gleamer POS</span>' : g === "DOUTE" ? '<span class="pill p-dou">Gleamer DOUTE</span>' : g === "NEG" ? '<span class="pill p-neg">Gleamer NEG</span>' : ""; }
+function refOf(c) {  // référence : relecture locale > reference.csv
+  const s = store.get(); const r = (s.answers || {})[c.id];
+  if (r && (r.fx === true || r.fx === false)) return { fx: r.fx, src: "relecture" };
+  if (c.ref.fracture === "1" || c.ref.fracture === "0") return { fx: c.ref.fracture === "1", src: "csv" };
+  return null;
+}
+function md(src) {  // mini-rendu Markdown (titres, listes, tableaux, citations/callouts, gras, code, liens)
+  const lines = src.replace(/^---[\s\S]*?---\n/, "").split("\n"); let h = "", i = 0;
+  const inl = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[\[([^\]]+)\]\]/g, "<i>$1</i>");
+  while (i < lines.length) {
+    let l = lines[i];
+    if (/^```/.test(l)) { let b = []; i++; while (i < lines.length && !/^```/.test(lines[i])) b.push(lines[i++]); i++; h += `<pre>${esc(b.join("\n"))}</pre>`; continue; }
+    if (/^#{1,6} /.test(l)) { const n = l.match(/^#+/)[0].length; h += `<h${n}>${inl(l.slice(n + 1))}</h${n}>`; i++; continue; }
+    if (/^>/.test(l)) { let b = []; while (i < lines.length && /^>/.test(lines[i])) b.push(lines[i++].replace(/^>\s?/, "")); h += `<blockquote>${b.map(x => inl(x.replace(/^\[!(\w+)\]/, "<b>$1</b>"))).join("<br>")}</blockquote>`; continue; }
+    if (/^\|/.test(l)) { let rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]); rows = rows.filter(r => !/^\|[\s:|-]+\|$/.test(r));
+      h += '<div class="tw"><table>' + rows.map((r, k) => "<tr>" + r.replace(/^\||\|$/g, "").split("|").map(x => k ? `<td>${inl(x.trim())}</td>` : `<th>${inl(x.trim())}</th>`).join("") + "</tr>").join("") + "</table></div>"; continue; }
+    if (/^\s*([-*]|\d+\.) /.test(l)) { const ol = /^\s*\d+\./.test(l); let b = []; while (i < lines.length && /^\s*([-*]|\d+\.) /.test(lines[i])) b.push(lines[i++].replace(/^\s*([-*]|\d+\.) /, ""));
+      h += (ol ? "<ol>" : "<ul>") + b.map(x => `<li>${inl(x)}</li>`).join("") + (ol ? "</ol>" : "</ul>"); continue; }
+    if (!l.trim()) { i++; continue; }
+    let b = []; while (i < lines.length && lines[i].trim() && !/^(#|>|\||```|\s*([-*]|\d+\.) )/.test(lines[i])) b.push(lines[i++]); h += `<p>${inl(b.join(" "))}</p>`;
+  }
+  return h;
+}
+
+/* ---------- visionneuse : zoom/déplacement, contraste, cadres ---------- */
+function viewer(el, src, boxes, opts = {}) {
+  el.innerHTML = `<div class="stage"><img src="${src}" alt="radiographie anonymisée"><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>`;
+  const st = $(".stage", el), img = $("img", el), svg = $("svg", el);
+  let s = 1, x = 0, y = 0, drag = null, dist = null;
+  const apply = () => { st.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+  const filt = () => { img.style.filter = `brightness(${opts.b || 1}) contrast(${opts.c || 1}) ${opts.inv ? "invert(1)" : ""}`; };
+  filt();
+  svg.innerHTML = (boxes || []).map(([b, col, lab]) => { const [x0, y0, x1, y1] = b.boite.map(Number);
+    return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${col}" stroke-width="0.006" vector-effect="non-scaling-stroke" style="stroke-width:2.5px"/>` +
+      (lab ? `<text x="${x0}" y="${Math.max(0.03, y0 - 0.01)}" fill="${col}" font-size="0.032" style="paint-order:stroke;stroke:#000;stroke-width:0.006">${esc(lab).slice(0, 40)}</text>` : ""); }).join("");
+  el.onwheel = e => { e.preventDefault(); const k = e.deltaY < 0 ? 1.15 : 1 / 1.15; const r = el.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top; x = mx - (mx - x) * k; y = my - (my - y) * k; s *= k; if (s < 1) { s = 1; x = 0; y = 0; } apply(); };
+  el.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; el.setPointerCapture(e.pointerId); };
+  el.onpointermove = e => { if (drag && s > 1) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; apply(); } };
+  el.onpointerup = () => drag = null;
+  el.ontouchmove = e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (dist) { s = Math.max(1, s * d / dist); if (s === 1) { x = y = 0; } apply(); } dist = d; } };
+  el.ontouchend = () => dist = null;
+  el.ondblclick = () => { if (opts.fs !== false) openFs(src, boxes, opts); };
+  return { setFilter(o) { Object.assign(opts, o); filt(); }, reset() { s = 1; x = y = 0; apply(); } };
+}
+function openFs(src, boxes, opts) { $("#fs").classList.add("on"); viewer($("#fsv"), src, boxes, Object.assign({}, opts, { fs: false })); }
+$("#fsx").onclick = () => $("#fs").classList.remove("on");
+
+/* ---------- RÉSULTATS ---------- */
+let filt = { q: "", g: "", c: "", d: "" };
+function tabResultats() {
+  if (blindActive()) return lockScreen();
+  const m = $("#main");
+  m.innerHTML = `<div class="filters">
+    <input id="q" placeholder="Rechercher (cas, os, région…)" value="${esc(filt.q)}">
+    <select id="fg"><option value="">Gleamer : tous</option><option>POS</option><option>DOUTE</option><option>NEG</option></select>
+    <select id="fc"><option value="">Consensus IA : tous</option><option value="1">Fracture</option><option value="0">Pas de fracture</option></select>
+    <select id="fd"><option value="">Concordance : toutes</option><option value="dis">IA ≠ Gleamer</option><option value="nn">Neon ≠ Opus (T1)</option><option value="ref">IA ≠ référence</option></select>
+  </div><div class="legend" style="margin-bottom:10px"><span><span class="dot" style="background:var(--cons)"></span> consensus</span><span><span class="dot" style="background:var(--neon)"></span> Neon</span><span><span class="dot" style="background:var(--opus)"></span> Opus</span></div>
+  <div class="grid" id="grid"></div>`;
+  $("#fg").value = filt.g; $("#fc").value = filt.c; $("#fd").value = filt.d;
+  const draw = () => {
+    const list = C.filter(c => {
+      const t = JSON.stringify([c.id, c.region, c.consensus?.localisation, c.neon1?.localisation, c.opus1?.localisation]).toLowerCase();
+      if (filt.q && !t.includes(filt.q.toLowerCase())) return false;
+      if (filt.g && c.gleamer !== filt.g) return false;
+      if (filt.c && String(+!!c.consensus?.fracture) !== filt.c) return false;
+      const gp = c.gleamer === "POS" || c.gleamer === "DOUTE";
+      if (filt.d === "dis" && !!c.consensus?.fracture === gp) return false;
+      if (filt.d === "nn" && !!c.neon1?.fracture === !!c.opus1?.fracture) return false;
+      if (filt.d === "ref") { const r = refOf(c); if (!r || r.fx === !!c.consensus?.fracture) return false; }
+      return true; });
+    $("#grid").innerHTML = list.map(c => `<div class="card" data-id="${c.id}"><div class="th"><img loading="lazy" src="${c.images[0]}" alt=""></div>
+      <div class="b"><b>${c.id}</b> <span class="muted">${esc(c.region.replace("Radiographie ", ""))}</span><br>${gPill(c.gleamer)}
+      <span class="pill" style="background:#3b3200;color:var(--cons)">IA ${c.consensus?.fracture ? "FX" : "Non"}</span>
+      <div class="muted" style="font-size:12px;margin-top:3px">${esc((c.consensus?.localisation || "").slice(0, 60))}</div></div></div>`).join("") || '<p class="muted">Aucun cas.</p>';
+    document.querySelectorAll(".card").forEach(e => e.onclick = () => openCase(e.dataset.id));
+  };
+  $("#q").oninput = e => { filt.q = e.target.value; draw(); };
+  ["fg", "fc", "fd"].forEach(id => $("#" + id).onchange = e => { filt[{ fg: "g", fc: "c", fd: "d" }[id]] = e.target.value; draw(); });
+  draw();
+}
+function readerPanel(title, col, l, t2) {
+  if (!l) return "";
+  return `<div class="panel"><h3><span class="dot" style="background:${col}"></span>${title} ${fxPill(l.fracture, l.probabilite)}
+    ${l.votes ? `<span class="muted" style="font-size:12px">votes ${l.votes}</span>` : ""}</h3>
+    <div><b>${esc(l.localisation || "")}</b></div><div class="muted">${esc(l.type || "")}</div>
+    ${t2 ? `<details><summary>Tour 2 (après confrontation) : ${t2.fracture ? "FX" : "Non"} ${t2.probabilite ?? ""}% — ${t2.accord_avec_autre ? "d'accord" : "pas d'accord"} avec l'autre</summary><div class="cr">${esc(t2.argument || "")}</div></details>` : ""}
+    <details><summary>Compte-rendu</summary><div class="cr">${esc(l.cr || "")}</div></details></div>`;
+}
+function openCase(id) {
+  const c = C.find(x => x.id === id), m = $("#main"); let cur = 0;
+  const show = { cons: true, neon: false, opus: false }, fil = { b: 1, c: 1, inv: false };
+  const r = refOf(c);
+  m.innerHTML = `<p><button class="btn" id="back">← Tous les cas</button> <b style="margin-left:8px">${c.id}</b> <span class="muted">${esc(c.region)}</span></p>
+  <div class="case"><div>
+    <div class="viewer" id="vw"></div>
+    <div class="tools"><label><input type="checkbox" id="sc" checked> consensus</label><label><input type="checkbox" id="sn"> Neon</label><label><input type="checkbox" id="so"> Opus</label>
+      <label>Lum. <input type="range" id="lb" min="0.4" max="2" step="0.05" value="1"></label><label>Contr. <input type="range" id="lc" min="0.5" max="3" step="0.05" value="1"></label>
+      <label><input type="checkbox" id="li"> inverser</label><button class="btn" id="fsb">⛶ plein écran</button></div>
+    <div class="thumbs" id="th"></div><p class="muted" style="font-size:12px">Molette / pincer pour zoomer, glisser pour déplacer, double-clic pour le plein écran.</p></div>
+  <div>
+    <div class="panel"><h3>Synthèse</h3>${gPill(c.gleamer)} <span class="pill" style="background:#3b3200;color:var(--cons)">Consensus IA ${c.consensus?.fracture ? "FX" : "Non"} ${c.consensus?.probabilite ?? ""}%</span>
+      <span class="muted" style="font-size:12px">${esc(c.consensus?.accord || "")}</span>
+      <div style="margin-top:6px">Référence : ${r ? fxPill(r.fx) + `<span class="muted" style="font-size:12px"> (${r.src === "relecture" ? "votre relecture" : "reference.csv"})</span>` : '<span class="muted">à établir (onglet Relecteur)</span>'}</div>
+      <div style="margin-top:6px"><b>${esc(c.consensus?.localisation || "")}</b><div class="muted">${esc(c.consensus?.type || "")}</div></div>
+      <details open><summary>Compte-rendu consensus (rédigé par ${esc(c.consensus?.source || "")})</summary><div class="cr">${esc(c.consensus?.cr || "")}</div></details></div>
+    ${readerPanel("Gemini 4 Neon — tour 1", "var(--neon)", c.neon1, c.neon2)}
+    ${readerPanel("Claude Opus 5.5 — tour 1", "var(--opus)", c.opus1, c.opus2)}
+    <div class="panel"><h3>Stabilité (3 exécutions)</h3><div class="muted" style="font-size:13px">Neon : ${c.runs.neon.map(v => v ? "FX" : "—").join(" · ")}<br>Opus : ${c.runs.opus.map(v => v ? "FX" : "—").join(" · ")}</div></div>
+  </div></div>`;
+  let V;
+  const boxesFor = name => { const out = [];
+    if (show.cons) (c.consensus?.annotations || []).forEach(b => b.image === name && out.push([b, "#ffd000", b.label]));
+    if (show.neon) (c.neon1?.annotations || []).forEach(b => b.image === name && out.push([b, "#38c8ff", "Neon"]));
+    if (show.opus) (c.opus1?.annotations || []).forEach(b => b.image === name && out.push([b, "#ff8a3c", "Opus"]));
+    return out; };
+  const nm = i => (c.names || c.images.map(x => x.split("/").pop()))[i];
+  const render = () => { const src = c.images[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), fil);
+    $("#th").innerHTML = c.images.map((s, i) => `<img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}">`).join("");
+    document.querySelectorAll("#th img").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
+  render();
+  $("#back").onclick = () => tabResultats();
+  $("#sc").onchange = e => { show.cons = e.target.checked; render(); };
+  $("#sn").onchange = e => { show.neon = e.target.checked; render(); };
+  $("#so").onchange = e => { show.opus = e.target.checked; render(); };
+  $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); };
+  $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
+  $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
+  $("#fsb").onclick = () => openFs(c.images[cur], boxesFor(nm(cur)), fil);
+  scrollTo(0, 0);
+}
+
+/* ---------- STATISTIQUES ---------- */
+function wilson(k, n) { if (!n) return "—"; const z = 1.96, p = k / n, d = 1 + z * z / n, cc = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return `${Math.round(100 * p)} % <span class="muted">(${k}/${n}) [${Math.round(100 * Math.max(0, cc - h))}–${Math.round(100 * Math.min(1, cc + h))}]</span>`; }
+function auc(ref, sc) { const P = [], N = []; ref.forEach((r, i) => (r ? P : N).push(sc[i])); if (!P.length || !N.length) return "—"; let w = 0;
+  P.forEach(p => N.forEach(n => w += p > n ? 1 : p === n ? .5 : 0)); return (w / (P.length * N.length)).toFixed(2); }
+function tabStats() {
+  if (blindActive()) return lockScreen();
+  const readers = [
+    ["Gleamer (doute = +)", c => c.gleamer === "POS" || c.gleamer === "DOUTE", c => ({ POS: 2, DOUTE: 1, NEG: 0 })[c.gleamer]],
+    ["Gleamer (doute = −)", c => c.gleamer === "POS", null],
+    ["Neon (T1, vote 3 exéc.)", c => !!c.neon1?.fracture, c => +(c.neon1?.probabilite ?? 50)],
+    ["Opus (T1, vote 3 exéc.)", c => !!c.opus1?.fracture, c => +(c.opus1?.probabilite ?? 50)],
+    ["Consensus Neon+Opus (T2)", c => !!c.consensus?.fracture, c => +(c.consensus?.probabilite ?? 50)]];
+  const withRef = C.filter(c => refOf(c)); const ref = withRef.map(c => refOf(c).fx);
+  const st = D.stabilite || {};
+  let h = `<div class="kpi"><div><span class="muted">Examens</span><b>${C.length}</b></div><div><span class="muted">Images</span><b>${C.reduce((a, c) => a + c.images.length, 0)}</b></div>
+    <div><span class="muted">Avec référence</span><b>${withRef.length}</b></div><div><span class="muted">Fractures (réf.)</span><b>${ref.filter(Boolean).length}</b></div>
+    <div><span class="muted">κ Neon (3 exéc.)</span><b>${st.neon?.kappa_fleiss ?? "—"}</b></div><div><span class="muted">κ Opus (3 exéc.)</span><b>${st.opus?.kappa_fleiss ?? "—"}</b></div></div>`;
+  if (withRef.length) {
+    h += `<div class="panel"><h3>Performance vs référence (IC95 % Wilson)</h3><div class="tw"><table><tr><th>Lecteur</th><th>Sensibilité</th><th>Spécificité</th><th>VPP</th><th>VPN</th><th>Exactitude</th><th>AUC</th></tr>` +
+      readers.map(([n, f, sc]) => { const p = withRef.map(f); let tp = 0, tn = 0, fp = 0, fn = 0; p.forEach((v, i) => ref[i] ? (v ? tp++ : fn++) : (v ? fp++ : tn++));
+        return `<tr><td>${n}</td><td>${wilson(tp, tp + fn)}</td><td>${wilson(tn, tn + fp)}</td><td>${wilson(tp, tp + fp)}</td><td>${wilson(tn, tn + fn)}</td><td>${wilson(tp + tn, p.length)}</td><td>${sc ? auc(ref, withRef.map(sc)) : "—"}</td></tr>`; }).join("") +
+      `</table></div><p class="muted" style="font-size:12px">Référence = votre relecture en aveugle (onglet Relecteur) si saisie, sinon reference.csv.</p></div>`;
+  } else h += `<div class="panel"><b>Pas encore de référence.</b> <span class="muted">Faites la relecture en aveugle dans l'onglet Relecteur : les sensibilités/spécificités s'afficheront ici automatiquement.</span></div>`;
+  const g = C.map(c => c.gleamer === "POS" || c.gleamer === "DOUTE");
+  h += `<div class="panel"><h3>Concordance avec Gleamer (sans référence)</h3><div class="tw"><table><tr><th>Lecteur</th><th>Positifs</th><th>Accord</th><th>κ de Cohen</th><th>Gleamer seul +</th><th>IA seule +</th></tr>` +
+    readers.slice(2).map(([n, f]) => { const p = C.map(f); const N = p.length, po = p.filter((v, i) => v === g[i]).length / N, pa = p.filter(Boolean).length / N, pb = g.filter(Boolean).length / N, pe = pa * pb + (1 - pa) * (1 - pb);
+      return `<tr><td>${n}</td><td>${p.filter(Boolean).length}/${N}</td><td>${Math.round(100 * po)} %</td><td>${((po - pe) / (1 - pe)).toFixed(2)}</td><td>${p.filter((v, i) => !v && g[i]).length}</td><td>${p.filter((v, i) => v && !g[i]).length}</td></tr>`; }).join("") +
+    `</table></div></div>`;
+  $("#main").innerHTML = h;
+}
+
+/* ---------- MANUSCRIT / MÉTHODES ---------- */
+function tabDoc(keys) {
+  if (blindActive() && keys[0] === "manuscrit") return lockScreen();
+  const labels = { manuscrit: "Manuscrit", biblio: "Bibliographie", protocole: "Protocole", prompt1: "Prompt tour 1", prompt2: "Prompt tour 2" };
+  $("#main").innerHTML = `<div class="subnav">${keys.map((k, i) => `<button class="btn ${i ? "" : "pri"}" data-k="${k}">${labels[k]}</button>`).join("")}</div><div class="doc" id="doc"></div>`;
+  const set = k => { $("#doc").innerHTML = md(D.docs[k] || "_(vide)_"); document.querySelectorAll(".subnav .btn").forEach(b => b.classList.toggle("pri", b.dataset.k === k)); };
+  document.querySelectorAll(".subnav .btn").forEach(b => b.onclick = () => set(b.dataset.k)); set(keys[0]);
+}
+
+/* ---------- RELECTEUR (aveugle) ---------- */
+function shuffle(a, seed) { a = a.slice(); let s = seed; for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function lockScreen() {
+  const s = store.get(), n = Object.keys(s.answers || {}).length;
+  $("#main").innerHTML = `<div class="lock"><div class="big">🔒</div><h2>Résultats masqués pendant la relecture en aveugle</h2>
+    <p class="muted">Relecteur : <b>${esc(s.reviewer)}</b> — ${n}/${C.length} cas lus.</p>
+    <p><button class="btn pri" id="go">Continuer la relecture</button></p>
+    <p><button class="btn" id="un">Terminer et déverrouiller les résultats</button></p></div>`;
+  $("#go").onclick = () => go("relecteur");
+  $("#un").onclick = () => { if (n < C.length && !confirm(`Seulement ${n}/${C.length} cas lus. Déverrouiller quand même ? (la relecture ne sera plus en aveugle)`)) return;
+    const t = store.get(); t.unlocked = true; t.unlockedAt = new Date().toISOString(); store.set(t); go("stats"); };
+}
+function tabRelecteur() {
+  const s = store.get();
+  if (!s.reviewer) {
+    $("#main").innerHTML = `<div class="panel" style="max-width:560px;margin:20px auto"><h3>🔒 Relecture en aveugle</h3>
+      <p class="muted">Vous verrez uniquement les radiographies natives, dans un ordre aléatoire. Les sorties Gleamer, Neon, Opus et le manuscrit sont masqués jusqu'à la fin de la relecture. Vos réponses restent sur cet appareil (vous pourrez les exporter en CSV).</p>
+      <div class="form"><label>Nom ou initiales du relecteur</label><input type="text" id="rn" placeholder="ex. TL"></div>
+      <p><button class="btn pri" id="st">Commencer</button></p></div>`;
+    $("#st").onclick = () => { const v = $("#rn").value.trim(); if (!v) return; store.set({ reviewer: v, seed: Date.now() % 100000, answers: {}, startedAt: new Date().toISOString() }); tabRelecteur(); };
+    return;
+  }
+  if (s.unlocked) return reviewDone();
+  const order = shuffle(C.map(c => c.id), s.seed); const ans = s.answers || {};
+  let idx = order.findIndex(id => !ans[id]); if (idx < 0) idx = 0; if (s.pos != null) idx = s.pos;
+  const fil = { b: 1, c: 1, inv: false };
+  const draw = () => {
+    const id = order[idx], c = C.find(x => x.id === id), a = ans[id] || {}; let cur = 0, V;
+    const done = Object.keys(ans).length;
+    $("#main").innerHTML = `<div class="bar"><i style="width:${100 * done / C.length}%"></i></div>
+    <p class="muted" style="font-size:13px">Relecteur <b>${esc(s.reviewer)}</b> — ${done}/${C.length} lus — cas ${idx + 1}/${C.length} (<b>${id}</b>)</p>
+    <div class="rev"><div><div class="viewer" id="vw"></div>
+      <div class="tools"><label>Lum. <input type="range" id="lb" min="0.4" max="2" step="0.05" value="${fil.b}"></label><label>Contr. <input type="range" id="lc" min="0.5" max="3" step="0.05" value="${fil.c}"></label>
+      <label><input type="checkbox" id="li" ${fil.inv ? "checked" : ""}> inverser</label><button class="btn" id="fsb">⛶</button></div><div class="thumbs" id="th"></div></div>
+    <div class="panel form"><h3>Votre lecture</h3>
+      <div style="display:flex;gap:8px"><button class="btn ko ${a.fx === true ? "sel" : ""}" id="yes">Fracture</button><button class="btn ok ${a.fx === false ? "sel" : ""}" id="no">Pas de fracture</button></div>
+      <label>Confiance : <b id="cv">${a.conf ?? 80}</b> %</label><input type="range" id="cf" min="0" max="100" step="5" value="${a.conf ?? 80}" style="width:100%">
+      <label>Localisation (os, segment, côté)</label><input type="text" id="lo" value="${esc(a.loc || "")}" placeholder="ex. radius distal gauche, métaphyse">
+      <label>Type / classification</label><input type="text" id="ty" value="${esc(a.type || "")}" placeholder="ex. extra-articulaire, Pouteau-Colles">
+      <label><input type="checkbox" id="su" ${a.sub ? "checked" : ""}> fracture subtile (non déplacée / une seule incidence)</label>
+      <label>Commentaire</label><textarea id="co" rows="2">${esc(a.com || "")}</textarea>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="pv">← Préc.</button><button class="btn pri" id="nx">Enregistrer & suivant →</button></div>
+      <p style="margin-top:14px"><button class="btn" id="ex">⬇︎ Exporter CSV</button> <button class="btn" id="fin">Terminer la relecture</button></p></div></div>`;
+    const render = () => { V = viewer($("#vw"), c.images[cur], [], fil); $("#th").innerHTML = c.images.map((x, i) => `<img src="${x}" class="${i === cur ? "on" : ""}" data-i="${i}">`).join("");
+      document.querySelectorAll("#th img").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
+    render();
+    let fx = a.fx;
+    $("#yes").onclick = () => { fx = true; $("#yes").classList.add("sel"); $("#no").classList.remove("sel"); };
+    $("#no").onclick = () => { fx = false; $("#no").classList.add("sel"); $("#yes").classList.remove("sel"); };
+    $("#cf").oninput = e => $("#cv").textContent = e.target.value;
+    $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); }; $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
+    $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
+    $("#fsb").onclick = () => openFs(c.images[cur], [], fil);
+    const save = () => { if (fx === true || fx === false) { const t = store.get(); t.answers[id] = { fx, conf: +$("#cf").value, loc: $("#lo").value.trim(), type: $("#ty").value.trim(), sub: $("#su").checked, com: $("#co").value.trim(), at: new Date().toISOString() }; t.pos = idx; store.set(t); Object.assign(ans, t.answers); return true; } return false; };
+    $("#nx").onclick = () => { if (!save()) { alert("Choisissez Fracture / Pas de fracture."); return; } if (idx < order.length - 1) { idx++; const t = store.get(); t.pos = idx; store.set(t); draw(); } else if (confirm("Dernier cas. Terminer la relecture et déverrouiller les résultats ?")) { finish(); } scrollTo(0, 0); };
+    $("#pv").onclick = () => { save(); if (idx > 0) { idx--; const t = store.get(); t.pos = idx; store.set(t); draw(); } };
+    $("#ex").onclick = () => { save(); exportCsv(); };
+    $("#fin").onclick = () => { save(); finish(); };
+  };
+  const finish = () => { const t = store.get(), n = Object.keys(t.answers).length;
+    if (n < C.length && !confirm(`${n}/${C.length} cas lus. Terminer quand même ?`)) return; t.unlocked = true; t.unlockedAt = new Date().toISOString(); store.set(t); reviewDone(); };
+  draw();
+}
+function exportCsv() {
+  const s = store.get(), rows = [["Cas", "Fracture ? (FX / —)", "Confiance", "Localisation", "Type", "Subtile ? (oui / non)", "Commentaire", "Relecteur", "Horodatage"]];
+  C.forEach(c => { const a = (s.answers || {})[c.id]; if (a) rows.push([c.id, a.fx ? "FX" : "—", a.conf, a.loc, a.type, a.sub ? "oui" : "non", a.com, s.reviewer, a.at]); });
+  const csv = rows.map(r => r.map(x => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const u = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })); const l = document.createElement("a");
+  l.href = u; l.download = `relecture_${(s.reviewer || "x").replace(/\W/g, "_")}_${new Date().toISOString().slice(0, 10)}.csv`; l.click();
+}
+function reviewDone() {
+  const s = store.get(), n = Object.keys(s.answers || {}).length;
+  $("#main").innerHTML = `<div class="lock"><div class="big">✅</div><h2>Relecture terminée (${n}/${C.length})</h2>
+    <p class="muted">Les résultats sont déverrouillés et vos réponses servent de référence dans l'onglet Statistiques.</p>
+    <p><button class="btn pri" id="ex">⬇︎ Exporter ma relecture (CSV)</button> <button class="btn" id="st">Voir les statistiques</button></p>
+    <p><button class="btn" id="rs">Recommencer une nouvelle relecture (efface les réponses de cet appareil)</button></p></div>`;
+  $("#ex").onclick = exportCsv; $("#st").onclick = () => go("stats");
+  $("#rs").onclick = () => { if (confirm("Effacer la relecture enregistrée sur cet appareil ?")) { localStorage.removeItem(LS); tabRelecteur(); } };
+}
+
+/* ---------- navigation ---------- */
+const TABS = { resultats: tabResultats, stats: tabStats, manuscrit: () => tabDoc(["manuscrit", "biblio"]), methodes: () => tabDoc(["protocole", "prompt1", "prompt2"]), relecteur: tabRelecteur };
+function go(t) { location.hash = t; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); (TABS[t] || tabResultats)(); }
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => D && go(b.dataset.t));
+
+/* ---------- accès protégé : données et images chiffrées (AES-256-GCM, PBKDF2) ---------- */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(code, meta) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(meta.salt), iterations: meta.iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+}
+const dec = (key, buf) => crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+async function unlock(key) {
+  const data = JSON.parse(new TextDecoder().decode(await dec(key, new Uint8Array(await (await fetch("enc/data.bin")).arrayBuffer()))));
+  const all = data.cases.flatMap(c => c.images); let n = 0;
+  $("#main").innerHTML = '<div class="lock"><div class="big">🔓</div><p>Déchiffrement des radiographies… <b id="pg">0</b>/' + all.length + "</p></div>";
+  const urls = {};
+  await Promise.all(all.map(async src => { const name = src.split("/").pop();
+    const b = new Uint8Array(await (await fetch("enc/media/" + name.replace(/\.jpg$/, ".bin"))).arrayBuffer());
+    urls[src] = URL.createObjectURL(new Blob([await dec(key, b)], { type: "image/jpeg" })); $("#pg").textContent = ++n; }));
+  data.cases.forEach(c => { c.names = c.images.map(x => x.split("/").pop()); c.images = c.images.map(x => urls[x]); });
+  return data;
+}
+async function gate() {
+  if (window.BENCH_DATA) { D = window.BENCH_DATA; C = D.cases; return go((location.hash || "#resultats").slice(1)); }   // version locale en clair
+  let meta; try { meta = await (await fetch("enc/meta.json")).json(); } catch { $("#main").innerHTML = "<p>Données indisponibles.</p>"; return; }
+  const tryKey = async key => { try { await dec(key, b64(meta.check)); return true; } catch { return false; } };
+  const saved = sessionStorage.getItem("fx_k");
+  if (saved) { const key = await crypto.subtle.importKey("raw", b64(saved), "AES-GCM", true, ["decrypt"]);
+    if (await tryKey(key)) { D = await unlock(key); C = D.cases; return go((location.hash || "#resultats").slice(1)); } }
+  $("#main").innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center"><div style="font-size:40px">🔐</div>
+    <h3 style="justify-content:center">Accès réservé</h3><p class="muted" style="font-size:13px">Étude de recherche — radiographies anonymisées. Contenu chiffré : saisissez le code d'accès.</p>
+    <div class="form"><input type="password" id="code" autocomplete="current-password" placeholder="Code d'accès" style="text-align:center;font-size:18px"></div>
+    <p><button class="btn pri" id="ok" style="width:100%">Déverrouiller</button></p><p class="muted" id="err" style="color:var(--ko)"></p></div>`;
+  const submit = async () => { $("#err").textContent = ""; $("#ok").textContent = "Vérification…";
+    const key = await deriveKey($("#code").value, meta);
+    if (!(await tryKey(key))) { $("#err").textContent = "Code incorrect."; $("#ok").textContent = "Déverrouiller"; navigator.vibrate?.(60); return; }
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key)); sessionStorage.setItem("fx_k", btoa(String.fromCharCode(...raw)));
+    D = await unlock(key); C = D.cases; go((location.hash || "#resultats").slice(1)); };
+  $("#ok").onclick = submit; $("#code").onkeydown = e => e.key === "Enter" && submit(); $("#code").focus();
+}
+gate();
+
+/* ---------- pull-to-refresh (tactile + souris) ---------- */
+(() => { let y0 = null, d = 0; const ptr = $("#ptr");
+  const start = y => { if (scrollY === 0 && !$("#fs").classList.contains("on")) y0 = y; };
+  const move = y => { if (y0 == null) return; d = Math.max(0, Math.min(90, y - y0)); ptr.style.height = d + "px"; };
+  const end = () => { if (d > 70) { navigator.vibrate?.(15); location.reload(); } ptr.style.height = 0; y0 = null; d = 0; };
+  addEventListener("touchstart", e => start(e.touches[0].clientY), { passive: true }); addEventListener("touchmove", e => move(e.touches[0].clientY), { passive: true }); addEventListener("touchend", end);
+  addEventListener("mousedown", e => { if (e.target.closest(".viewer,input,textarea,select,button")) return; start(e.clientY); }); addEventListener("mousemove", e => e.buttons && move(e.clientY)); addEventListener("mouseup", end);
+})();
+</script>
+</body>
+</html>
