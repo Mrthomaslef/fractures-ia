@@ -219,37 +219,54 @@ function viewer(el, src, boxes, opts = {}) {
   el.innerHTML = `<div class="stage"><img src="${src}" alt="radiographie anonymisée"><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>` +
     (opts.count && opts.count[1] > 1 ? `<div class="cnt">${Array.from({ length: opts.count[1] }, (_, i) => `<i class="${i === opts.count[0] ? "on" : ""}"></i>`).join("")}<span>${opts.count[0] + 1}/${opts.count[1]} · swipe ⇆</span></div>` : "");
   const st = $(".stage", el), img = $("img", el), svg = $("svg", el);
-  let s = 1, x = 0, y = 0, drag = null, dist = null;
-  const apply = () => { st.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+  let s = 1, x = 0, y = 0;
   const filt = () => { img.style.filter = `brightness(${opts.b || 1}) contrast(${opts.c || 1}) ${opts.inv ? "invert(1)" : ""}`; };
   filt();
   svg.innerHTML = (boxes || []).map(([b, col, lab, dash]) => { const [x0, y0, x1, y1] = b.boite.map(Number);
     return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${col}" vector-effect="non-scaling-stroke" style="stroke-width:${dash ? 2 : 3}px${dash ? ";stroke-dasharray:6 4" : ""}"/>` +
       (lab ? `<text x="${x0}" y="${Math.max(0.03, y0 - 0.01)}" fill="${col}" font-size="0.032" style="paint-order:stroke;stroke:#000;stroke-width:0.006">${esc(lab).slice(0, 40)}</text>` : ""); }).join("") +
     (opts.points || []).map(p => `<line x1="${p.x - .04}" y1="${p.y}" x2="${p.x + .04}" y2="${p.y}" stroke="#ff3b6b" vector-effect="non-scaling-stroke" style="stroke-width:3px"/><line x1="${p.x}" y1="${p.y - .04}" x2="${p.x}" y2="${p.y + .04}" stroke="#ff3b6b" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`).join("");
-  el.onwheel = e => { e.preventDefault(); const k = e.deltaY < 0 ? 1.15 : 1 / 1.15; const r = el.getBoundingClientRect();
-    const mx = e.clientX - r.left, my = e.clientY - r.top; x = mx - (mx - x) * k; y = my - (my - y) * k; s *= k; if (s < 1) { s = 1; x = 0; y = 0; } apply(); };
-  let down = null;
-  el.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; down = [e.clientX, e.clientY, Date.now()]; el.setPointerCapture(e.pointerId); };
-  el.onpointermove = e => { if (drag && s > 1) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; apply(); } };
-  el.onpointercancel = () => { drag = null; down = null; };
-  el.onpointerup = e => { drag = null; try { el.releasePointerCapture(e.pointerId); } catch {}
-    if (down && opts.onSwipe && s <= 1.01 && !dist) { const dx = e.clientX - down[0], dy = e.clientY - down[1];
-      if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) { down = null; opts.onSwipe(dx < 0 ? 1 : -1); return; } }
-    if (opts.onTap && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8 && Date.now() - down[2] < 500) {
+  /* gestes : 1 doigt = déplacer (si zoomé) / swipe / toucher ; 2 doigts = zoom centré entre les doigts ; molette = zoom au curseur */
+  const P = new Map(); let raf = 0, g = null, down = null, multi = false;
+  const apply = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; st.style.transform = `translate3d(${x}px,${y}px,0) scale(${s})`; }); };
+  const loc = (cx, cy) => { const r = el.getBoundingClientRect(); return [cx - r.left - st.offsetLeft, cy - r.top - st.offsetTop]; };   // repère du cadre non transformé
+  const clamp = () => { const W = el.clientWidth, H = el.clientHeight, w = st.offsetWidth * s, h = st.offsetHeight * s, ox = st.offsetLeft, oy = st.offsetTop;
+    const cl = (v, sz, V, o) => sz >= V ? Math.min(-o, Math.max(V - o - sz, v)) : Math.min(V - o - sz, Math.max(-o, v)); x = cl(x, w, W, ox); y = cl(y, h, H, oy); };
+  const zoomAt = (px, py, ns) => { ns = Math.min(8, Math.max(1, ns)); x = px - (px - x) * ns / s; y = py - (py - y) * ns / s; s = ns; clamp(); apply(); };
+  const settle = () => { if (s < 1.03) { st.style.transition = "transform .18s ease-out"; s = 1; x = y = 0; st.style.transform = "translate3d(0,0,0) scale(1)"; setTimeout(() => st.style.transition = "", 200); } };
+  st.style.willChange = "transform";
+  el.onwheel = e => { e.preventDefault(); const [px, py] = loc(e.clientX, e.clientY); zoomAt(px, py, s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); settle(); };
+  const geom = () => { const [a, b] = [...P.values()]; const [ax, ay] = loc(a.x, a.y), [bx, by] = loc(b.x, b.y); return { d: Math.hypot(ax - bx, ay - by) || 1, mx: (ax + bx) / 2, my: (ay + by) / 2 }; };
+  el.onpointerdown = e => { try { el.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 1) { multi = false; down = [e.clientX, e.clientY, Date.now()]; g = { x0: x, y0: y, cx: e.clientX, cy: e.clientY }; }
+    else if (P.size === 2) { multi = true; down = null; const k = geom(); g = { d0: k.d, s0: s, mx0: k.mx, my0: k.my, x0: x, y0: y }; } };
+  el.onpointermove = e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2 && g && g.d0) { const k = geom(), ns = Math.min(8, Math.max(1, g.s0 * k.d / g.d0));
+      // le point sous les doigts au départ reste sous les doigts (zoom + déplacement simultanés)
+      x = k.mx - (g.mx0 - g.x0) * ns / g.s0; y = k.my - (g.my0 - g.y0) * ns / g.s0; s = ns; clamp(); apply(); }
+    else if (P.size === 1 && g && !multi && s > 1) { x = g.x0 + e.clientX - g.cx; y = g.y0 + e.clientY - g.cy; clamp(); apply(); } };
+  const up = e => { const wasMulti = multi; P.delete(e.pointerId); try { el.releasePointerCapture(e.pointerId); } catch {}
+    if (P.size === 1) { const [q] = [...P.values()]; g = { x0: x, y0: y, cx: q.x, cy: q.y }; return; }   // on lève un doigt du pincement : on continue à déplacer sans saut
+    if (P.size) return; g = null; settle();
+    if (wasMulti || !down || e.type === "pointercancel") { down = null; return; }
+    const dx = e.clientX - down[0], dy = e.clientY - down[1];
+    if (opts.onSwipe && s <= 1.01 && Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) { down = null; opts.onSwipe(dx < 0 ? 1 : -1); return; }
+    if (opts.onTap && Math.hypot(dx, dy) < 8 && Date.now() - down[2] < 500) {
       const r = img.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
-      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) { const f = opts.onTap; setTimeout(() => f(+u.toFixed(4), +v.toFixed(4)), 0); } } down = null; };   // hors de l'événement (Safari iOS)
-  el.ontouchmove = e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    if (dist) { s = Math.max(1, s * d / dist); if (s === 1) { x = y = 0; } apply(); } dist = d; } };
-  el.ontouchend = () => dist = null;
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) { const f = opts.onTap; setTimeout(() => f(+u.toFixed(4), +v.toFixed(4)), 0); } }
+    down = null; };
+  el.onpointerup = up; el.onpointercancel = up;
+  el.ontouchmove = null; el.ontouchend = null;
   el.ondblclick = () => { if (opts.fs !== false && !opts.onTap) (opts.openFull || (() => openFs(() => [src, boxes, {}], 1, 0, opts)))(); };
-  return { setFilter(o) { Object.assign(opts, o); filt(); }, reset() { s = 1; x = y = 0; apply(); } };
+  const drawPts = pts => { svg.querySelectorAll("line").forEach(l => l.remove());
+    svg.insertAdjacentHTML("beforeend", (pts || []).map(p => `<line x1="${p.x - .04}" y1="${p.y}" x2="${p.x + .04}" y2="${p.y}" stroke="#ff3b6b" vector-effect="non-scaling-stroke" style="stroke-width:3px"/><line x1="${p.x}" y1="${p.y - .04}" x2="${p.x}" y2="${p.y + .04}" stroke="#ff3b6b" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`).join("")); };
+  return { setFilter(o) { Object.assign(opts, o); filt(); }, reset() { s = 1; x = y = 0; apply(); }, setPoints(p) { opts.points = p; drawPts(p); } };
 }
-let fsClose = null;
+let fsClose = null, fsV = null;
 function openFs(get, n, i, opts, onClose, tools) {   // get(i, refresh) -> [src, boxes, options en plus] ; swipe ou ◀ ▶ pour changer d'incidence
   $("#fs").classList.add("on"); fsClose = () => { $("#fs").classList.remove("on"); onClose && onClose(i); };
   const show = () => { const [src, boxes, extra] = get(i, show);
-    viewer($("#fsv"), src, boxes, Object.assign({}, opts, { onTap: null, openFull: null }, extra || {}, { fs: false, count: [i, n], onSwipe: n > 1 ? d => { i = (i + d + n) % n; show(); } : null }));
+    fsV = viewer($("#fsv"), src, boxes, Object.assign({}, opts, { onTap: null, openFull: null }, extra || {}, { fs: false, count: [i, n], onSwipe: n > 1 ? d => { i = (i + d + n) % n; show(); } : null }));
     $("#fsp").style.visibility = $("#fsn").style.visibility = n > 1 ? "visible" : "hidden";
     $("#fst").innerHTML = tools ? tools.html(i) : ""; $("#fst").style.display = tools ? "flex" : "none"; if (tools) tools.bind(i, show); };
   $("#fsp").onclick = () => { i = (i - 1 + n) % n; show(); }; $("#fsn").onclick = () => { i = (i + 1) % n; show(); };
@@ -485,13 +502,15 @@ function tabRelecteur() {
     const addPt = (i, u, v) => { pts.push({ i, x: u, y: v }); if (k < 3) pick(3, true); $("#ptn").textContent = pts.length; };
     const undo = () => { pts.pop(); $("#ptn").textContent = pts.length; };
     const clearImg = i => { pts = pts.filter(p => p.i !== i); $("#ptn").textContent = pts.length; };
-    const full = () => openFs((i, refresh) => [c.images[i], [], { points: ptsOf(i), onTap: (u, v) => { addPt(i, u, v); refresh(); } }], c.images.length, cur, fil, i => { cur = i; render(); },
+    const fsMaj = i => { fsV && fsV.setPoints(ptsOf(i)); const b = $("#fst .mk-hint b"); if (b) b.textContent = pts.length; };   // sans redessiner : le zoom est conservé
+    const full = () => openFs(i => [c.images[i], [], { points: ptsOf(i), onTap: (u, v) => { addPt(i, u, v); fsMaj(i); } }], c.images.length, cur, fil, i => { cur = i; render(); },
       { html: i => `<span class="mk-hint">📍 Touchez l'image pour marquer · <b>${pts.length}</b> marqueur(s)</span><button class="btn" id="fsu">↶ Annuler</button><button class="btn" id="fsc">✕ Effacer cette image</button>`,
-        bind: (i, refresh) => { $("#fsu").onclick = () => { undo(); refresh(); }; $("#fsc").onclick = () => { clearImg(i); refresh(); }; } });
+        bind: i => { $("#fsu").onclick = () => { undo(); fsMaj(i); }; $("#fsc").onclick = () => { clearImg(i); fsMaj(i); }; } });
     const render = () => { V = viewer($("#vw"), c.images[cur], [], Object.assign(fil, { count: [cur, c.images.length], openFull: full,
-      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null, points: ptsOf(cur), onTap: (u, v) => { addPt(cur, u, v); render(); } }));
-      $("#th").innerHTML = c.images.map((x, i) => `<div class="tb ${i === cur ? "on" : ""}" data-i="${i}"><img src="${x}">${ptsOf(i).length ? "<i>📍</i>" : ""}</div>`).join("");
-      document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
+      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null, points: ptsOf(cur), onTap: (u, v) => { addPt(cur, u, v); V.setPoints(ptsOf(cur)); thumbs(); } }));
+      thumbs(); };
+    const thumbs = () => { $("#th").innerHTML = c.images.map((x, i) => `<div class="tb ${i === cur ? "on" : ""}" data-i="${i}"><img src="${x}">${ptsOf(i).length ? "<i>📍</i>" : ""}</div>`).join("");
+      document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); $("#ptn").textContent = pts.length; };
     render();
     const save = () => { if (!k) return false; const e = ECH[k - 1], t = store.get(); t.answers = t.answers || {};
       t.answers[id] = { k, fx: e.fx, conf: e.p, pts: e.fx ? pts : [], loc: $("#lo").value.trim(), type: $("#ty").value.trim(), sub: e.fx && $("#su").checked, com: $("#co").value.trim(), at: new Date().toISOString() };
@@ -504,9 +523,9 @@ function tabRelecteur() {
     const pick = (kk, keep) => { k = kk; document.querySelectorAll(".ech .btn").forEach(b => b.classList.toggle("sel", +b.dataset.k === k));
       $("#det").style.display = k >= 3 ? "block" : "none"; $("#navm").classList.toggle("navfix", k >= 3); if (k < 3 && !keep) advance(); };
     document.querySelectorAll(".ech .btn").forEach(b => tap(b, () => pick(+b.dataset.k)));
-    $("#ptu").onclick = () => { undo(); render(); };
+    $("#ptu").onclick = () => { undo(); V.setPoints(ptsOf(cur)); thumbs(); };
     $("#rg").onclick = () => { const e = $("#rgp"); e.style.display = e.style.display === "none" ? "flex" : "none"; };
-    $("#ptc").onclick = () => { clearImg(cur); render(); };
+    $("#ptc").onclick = () => { clearImg(cur); V.setPoints(ptsOf(cur)); thumbs(); };
     $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); }; $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
     $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
     $("#fsb").onclick = full;
