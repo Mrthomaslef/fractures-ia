@@ -475,10 +475,12 @@ function tabRelecteur() {
     pull(s.reviewer).then(srv => { if (srv) store.set(fusion(store.get(), srv), true); tabRelecteur(); setTimeout(() => tabRelecteur._pulled = false, 5000); }); return;
   }
   if (s.unlocked) return reviewDone();
-  const order = shuffle(C.map(c => c.id), s.seed); const ans = s.answers || {};
-  let idx = s.pos != null ? Math.min(s.pos, order.length - 1) : Math.max(0, order.findIndex(id => !ans[id]));
+  // ordre aléatoire propre au relecteur et STABLE : un cas ajouté plus tard s'insère sans rebattre les autres
+  const hh = t => { let h = 2166136261; for (const ch of t) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const order = C.map(c => c.id).sort((a, b) => hh(s.seed + a) - hh(s.seed + b)); const ans = s.answers || {};
+  let idx = s.posId && order.includes(s.posId) && !ans[s.posId] ? order.indexOf(s.posId) : Math.max(0, order.findIndex(id => !ans[id]));
   const fil = { b: 1, c: 1, inv: false };
-  const setPos = i => { idx = i; const t = store.get(); t.pos = idx; store.set(t); };
+  const setPos = i => { idx = i; const t = store.get(); t.pos = idx; t.posId = order[idx]; store.set(t); };
   const draw = () => {
     const id = order[idx], c = C.find(x => x.id === id), a = ans[id] || {}; let cur = 0, V;
     let pts = (a.pts || []).slice(), k = a.k || (a.fx === true ? 4 : a.fx === false ? 1 : 0);
