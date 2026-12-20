@@ -140,7 +140,21 @@ let D = null, C = [];
 const $ = (s, e = document) => e.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LS = "bench_fx_relecture_v1";
-const store = { get() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } }, set(v, local) { localStorage.setItem(LS, JSON.stringify(v)); if (!local) pushSoon(); } };
+/* Progression : mémoire + localStorage + IndexedDB. Toutes les apps de mrthomaslef.github.io partagent le même quota
+   localStorage (≈ 5 Mo) : s'il est plein, on continue sans erreur (IndexedDB + serveur de synchro). */
+let MEM = null;
+const idb = (mode, fn) => new Promise(res => { try { const r = indexedDB.open("bench_fx", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onerror = () => res(null);
+  r.onsuccess = () => { try { const tx = r.result.transaction("kv", mode), q = fn(tx.objectStore("kv")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => res(null); } catch { res(null); } };
+} catch { res(null); } });
+async function storeInit() { let v = null; try { v = JSON.parse(localStorage.getItem(LS)); } catch {}
+  if (!v) { const x = await idb("readonly", s => s.get(LS)); try { v = x ? JSON.parse(x) : null; } catch {} }
+  MEM = v || {}; }
+const store = { get() { return JSON.parse(JSON.stringify(MEM || {})); },
+  set(v, local) { MEM = v; const j = JSON.stringify(v);
+    try { localStorage.setItem(LS, j); } catch { try { localStorage.removeItem(LS); } catch {} }
+    idb("readwrite", s => s.put(j, LS)); if (!local) pushSoon(); },
+  clear() { MEM = {}; try { localStorage.removeItem(LS); } catch {} idb("readwrite", s => s.delete(LS)); } };
 /* ---------- synchro des relectures par pseudo (TL / MP) : Apps Script sur le Drive du propriétaire ---------- */
 const RELECTEURS = ["TL", "MP"];
 const SY = () => (D && D.sync) || null;
@@ -160,7 +174,7 @@ function pushSoon() { if (!SY() || !store.get().reviewer) return; syncStatus("�
 async function pushNow() {
   const s = store.get(); if (!SY() || !s.reviewer) return;
   try { const r = await syncCall({ op: "put", relecteur: s.reviewer, data: { answers: s.answers || {}, seed: s.seed, startedAt: s.startedAt, pos: s.pos, unlocked: s.unlocked, unlockedAt: s.unlockedAt } });
-    if (r.ok) { store.set(fusion(store.get(), r.data), true); syncStatus(`☁︎ synchronisé ${new Date().toTimeString().slice(0, 5)}`); } else syncStatus(`⚠︎ synchro refusée (${r.err})`);
+    if (r.ok) { if (store.get().reviewer === s.reviewer) store.set(fusion(store.get(), r.data), true); syncStatus(`☁︎ synchronisé ${new Date().toTimeString().slice(0, 5)}`); } else syncStatus(`⚠︎ synchro refusée (${r.err})`);
   } catch { syncStatus("⚠︎ hors ligne : gardé sur l'appareil, envoi au prochain enregistrement"); }
 }
 async function pull(rel) {
@@ -537,7 +551,7 @@ function tabRelecteur() {
     $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
     $("#fsb").onclick = full;
     ["#lo", "#ty"].forEach(q => $(q).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }));
-    $("#chg").onclick = e => { e.preventDefault(); if (!confirm(`Quitter le relecteur ${s.reviewer} sur cet appareil ?` + (SY() ? " (sa progression reste enregistrée en ligne)" : " (exportez d'abord le CSV)"))) return; pushNow(); localStorage.removeItem(LS); document.onkeydown = null; tabRelecteur(); };
+    $("#chg").onclick = e => { e.preventDefault(); if (!confirm(`Quitter le relecteur ${s.reviewer} sur cet appareil ?` + (SY() ? " (sa progression reste enregistrée en ligne)" : " (exportez d'abord le CSV)"))) return; pushNow(); store.clear(); document.onkeydown = null; tabRelecteur(); };
     tap($("#nx"), advance);
     tap($("#pv"), () => { save(); if (idx > 0) goTo(idx - 1); });
     if ($("#nu")) tap($("#nu"), () => { save(); goTo(next); });
@@ -579,7 +593,7 @@ function reviewDone() {
     <p><button class="btn pri" id="ex">⬇︎ Exporter ma relecture (CSV)</button> <button class="btn" id="st">Voir les statistiques</button></p>
     <p><button class="btn" id="rs">Recommencer une nouvelle relecture (efface les réponses de cet appareil)</button></p></div>`;
   $("#ex").onclick = exportCsv; $("#st").onclick = () => go("stats");
-  $("#rs").onclick = () => { if (confirm("Effacer la relecture enregistrée sur cet appareil ?")) { localStorage.removeItem(LS); tabRelecteur(); } };
+  $("#rs").onclick = () => { if (confirm("Effacer la relecture enregistrée sur cet appareil ?")) { store.clear(); tabRelecteur(); } };
 }
 
 /* ---------- navigation ---------- */
@@ -625,11 +639,11 @@ async function gate() {
   const submit = async () => { $("#err").textContent = ""; $("#ok").textContent = "Vérification…";
     const key = await deriveKey($("#code").value, meta);
     if (!(await tryKey(key))) { $("#err").textContent = "Code incorrect."; $("#ok").textContent = "Déverrouiller"; navigator.vibrate?.(60); return; }
-    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key)); sessionStorage.setItem("fx_k", btoa(String.fromCharCode(...raw)));
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key)); try { sessionStorage.setItem("fx_k", btoa(String.fromCharCode(...raw))); } catch {}
     D = await unlock(key); C = D.cases; go((location.hash || "#resultats").slice(1)); };
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
-gate();
+storeInit().then(gate);
 
 /* ---------- pull-to-refresh (tactile + souris) ---------- */
 (() => { let y0 = null, d = 0; const ptr = $("#ptr");
