@@ -573,9 +573,15 @@ async function unlock(key) {
   const all = data.cases.flatMap(c => c.images); let n = 0;
   $("#main").innerHTML = '<div class="lock"><div class="big">🔓</div><p>Déchiffrement des radiographies… <b id="pg">0</b>/' + all.length + "</p></div>";
   const urls = {};
-  await Promise.all(all.map(async src => { const name = src.split("/").pop();
-    const b = new Uint8Array(await (await fetch("enc/media/" + name.replace(/\.jpg$/, ".bin"))).arrayBuffer());
-    urls[src] = URL.createObjectURL(new Blob([await dec(key, b)], { type: "image/jpeg" })); $("#pg").textContent = ++n; }));
+  let ko = 0;
+  await Promise.all(all.map(async src => { const name = src.split("/").pop(), u = "enc/media/" + name.replace(/\.jpg$/, ".bin");
+    for (let essai = 0; essai < 3; essai++) {   // une image en échec (réseau, publication en cours) ne bloque plus le reste
+      try { const r = await fetch(essai ? u + "?r=" + Date.now() : u); if (!r.ok) throw new Error(r.status);
+        urls[src] = URL.createObjectURL(new Blob([await dec(key, new Uint8Array(await r.arrayBuffer()))], { type: "image/jpeg" })); break; }
+      catch { await new Promise(z => setTimeout(z, 800 * (essai + 1))); } }
+    if (!urls[src]) { ko++; urls[src] = "icon.svg"; }
+    $("#pg").textContent = ++n; }));
+  if (ko) setTimeout(() => toast(`⚠︎ ${ko} image(s) non chargée(s) : rechargez la page`), 500);
   data.cases.forEach(c => { c.names = c.images.map(x => x.split("/").pop()); c.images = c.images.map(x => urls[x]); });
   return data;
 }
