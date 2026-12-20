@@ -70,6 +70,7 @@ th{color:var(--mut);font-weight:600}
 .subnav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .btn{background:var(--panel2);color:var(--txt);border:1px solid #2a3a49;border-radius:10px;padding:9px 14px;cursor:pointer}
 .btn.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+.btn.warnb{background:var(--ko);border-color:var(--ko);color:#fff}
 .btn.ok{background:#1f5136;border-color:#2c7a50}.btn.ko{background:#5a2020;border-color:#8a2c2c}
 .btn.sel{outline:3px solid var(--acc)}
 .rev{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
@@ -168,12 +169,17 @@ function fusion(loc, srv) {   // par cas, la réponse la plus récente gagne
   if (!srv) return loc; const a = Object.assign({}, srv.answers || {});
   Object.entries(loc.answers || {}).forEach(([k, v]) => { if (!a[k] || String(v.at || "") > String(a[k].at || "")) a[k] = v; });
   return Object.assign({}, loc, { answers: a, seed: srv.seed || loc.seed, startedAt: srv.startedAt || loc.startedAt, pos: loc.pos ?? srv.pos,
-    unlocked: !!(loc.unlocked || srv.unlocked), unlockedAt: loc.unlockedAt || srv.unlockedAt });
+    ...etat(loc, srv) });
+}
+function etat(a, b) {   // déverrouillé / repris : l'action la plus récente l'emporte (sur tous les appareils)
+  const mx = (x, y) => String(x || "") > String(y || "") ? x : y;
+  const u = mx(a.unlocked ? a.unlockedAt : "", b.unlocked ? b.unlockedAt : ""), r = mx(a.relockAt, b.relockAt);
+  return { unlocked: !!u && String(u) > String(r || ""), unlockedAt: u || undefined, relockAt: r || undefined };
 }
 function pushSoon() { if (!SY() || !store.get().reviewer) return; syncStatus("☁︎ envoi…"); clearTimeout(syncTimer); syncTimer = setTimeout(pushNow, 700); }
 async function pushNow() {
   const s = store.get(); if (!SY() || !s.reviewer) return;
-  try { const r = await syncCall({ op: "put", relecteur: s.reviewer, data: { answers: s.answers || {}, seed: s.seed, startedAt: s.startedAt, pos: s.pos, unlocked: s.unlocked, unlockedAt: s.unlockedAt } });
+  try { const r = await syncCall({ op: "put", relecteur: s.reviewer, data: { answers: s.answers || {}, seed: s.seed, startedAt: s.startedAt, pos: s.pos, unlocked: s.unlocked, unlockedAt: s.unlockedAt, relockAt: s.relockAt } });
     if (r.ok) { if (store.get().reviewer === s.reviewer) store.set(fusion(store.get(), r.data), true); syncStatus(`☁︎ synchronisé ${new Date().toTimeString().slice(0, 5)}`); } else syncStatus(`⚠︎ synchro refusée (${r.err})`);
   } catch { syncStatus("⚠︎ hors ligne : gardé sur l'appareil, envoi au prochain enregistrement"); }
 }
@@ -447,7 +453,7 @@ function lockScreen() {
     <p><button class="btn pri" id="go">Continuer la relecture</button></p>
     <p><button class="btn" id="un">Terminer et déverrouiller les résultats</button></p></div>`;
   $("#go").onclick = () => go("relecteur");
-  $("#un").onclick = () => { if (n < C.length && !confirm(`Seulement ${n}/${C.length} cas lus. Déverrouiller quand même ? (la relecture ne sera plus en aveugle)`)) return;
+  $("#un").onclick = () => { if (n < C.length && !arme($("#un"), `Seulement ${n}/${C.length} lus : appuyer encore pour déverrouiller`)) return;
     const t = store.get(); t.unlocked = true; t.unlockedAt = new Date().toISOString(); store.set(t); go("stats"); };
 }
 const ECH = [  // échelle de confiance à 4 niveaux (choix forcé) -> verdict + probabilité pour la courbe ROC
@@ -563,7 +569,7 @@ function tabRelecteur() {
       else if (e.key === "i") { $("#li").checked = !$("#li").checked; $("#li").onchange({ target: $("#li") }); } };
   };
   const finish = () => { const t = store.get(), n = Object.keys(t.answers).length;
-    if (n < C.length && !confirm(`${n}/${C.length} cas lus. Terminer quand même ? (les résultats seront déverrouillés)`)) return; t.unlocked = true; t.unlockedAt = new Date().toISOString(); store.set(t); document.onkeydown = null; reviewDone(); };
+    if (n < C.length && !arme($("#fin"), `${n}/${C.length} lus : appuyer encore pour terminer`)) return; t.unlocked = true; t.unlockedAt = new Date().toISOString(); store.set(t); document.onkeydown = null; reviewDone(); };
   draw();
 }
 function importCsv(f) {
@@ -586,8 +592,21 @@ async function exportCsv() {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; } }
   const u = URL.createObjectURL(file), l = document.createElement("a"); l.href = u; l.download = name; l.click();
 }
+function arme(b, msg) {   // 1er appui : arme le bouton 4 s ; 2e appui : confirme
+  if (b.dataset.arme) return true;
+  const txt = b.textContent; b.dataset.arme = 1; b.textContent = msg; b.classList.add("warnb"); navigator.vibrate?.(30);
+  setTimeout(() => { delete b.dataset.arme; b.textContent = txt; b.classList.remove("warnb"); }, 4000); return false;
+}
 function reviewDone() {
   const s = store.get(), n = Object.keys(s.answers || {}).length;
+  if (n < C.length) {   // relecture incomplète : on propose d'abord de reprendre
+    $("#main").innerHTML = `<div class="lock"><div class="big">⏸</div><h2>Relecture interrompue (${n}/${C.length})</h2>
+      <p class="muted">Les résultats ont été déverrouillés avant la fin. Reprenez pour continuer en aveugle.</p>
+      <p><button class="btn pri" id="rp">▶︎ Reprendre la relecture</button></p>
+      <p><button class="btn" id="st">Voir les statistiques</button> <button class="btn" id="ex">⬇︎ CSV</button></p></div>`;
+    $("#rp").onclick = () => { const t = store.get(); t.unlocked = false; t.relockAt = new Date().toISOString(); store.set(t); tabRelecteur(); };
+    $("#ex").onclick = exportCsv; $("#st").onclick = () => go("stats"); return;
+  }
   $("#main").innerHTML = `<div class="lock"><div class="big">✅</div><h2>Relecture terminée (${n}/${C.length})</h2>
     <p class="muted">Les résultats sont déverrouillés et vos réponses servent de référence dans l'onglet Statistiques.</p>
     <p><button class="btn pri" id="ex">⬇︎ Exporter ma relecture (CSV)</button> <button class="btn" id="st">Voir les statistiques</button></p>
