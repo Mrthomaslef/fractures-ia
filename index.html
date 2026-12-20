@@ -392,7 +392,7 @@ function tabRelecteur() {
       <li>Gleamer, Neon, Opus et le manuscrit restent masqués jusqu'à la fin.</li>
       <li><b>1 toucher par cas normal</b> : « Certainement pas » ou « Probablement pas » enregistre et passe au suivant.</li>
       <li>Si fracture : touchez l'image pour la pointer, précisez si besoin, puis « Suivant ».</li>
-      <li>Réponses gardées sur cet appareil. Sauvegardez régulièrement (bouton 💾) ; sur iPhone, ajoutez le site à l'écran d'accueil pour éviter l'effacement automatique par Safari.</li></ul>
+      <li>Chaque réponse est enregistrée automatiquement sur cet appareil ; vous pouvez fermer et reprendre plus tard. Sur iPhone, ajoutez le site à l'écran d'accueil pour éviter l'effacement automatique par Safari.</li></ul>
       <div class="form"><label>Nom ou initiales du relecteur</label><input type="text" id="rn" placeholder="ex. TL" autocomplete="off"></div>
       <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="st">Commencer</button><label class="btn" style="margin:0">↺ Reprendre depuis une sauvegarde CSV<input type="file" id="imp" accept=".csv,text/csv" hidden></label></p></div>`;
     $("#st").onclick = () => { const v = $("#rn").value.trim(); if (!v) { $("#rn").focus(); return; } store.set({ reviewer: v, seed: Date.now() % 100000, answers: {}, startedAt: new Date().toISOString() }); tabRelecteur(); };
@@ -426,7 +426,8 @@ function tabRelecteur() {
       <details ${a.com ? "open" : ""}><summary class="muted">Commentaire</summary><textarea id="co" rows="2">${esc(a.com || "")}</textarea></details>
       <div class="navb"><button class="btn" id="pv" ${idx ? "" : "disabled"}>←</button><button class="btn pri" id="nx">Suivant →</button>${next >= 0 && next !== idx ? '<button class="btn" id="nu">Prochain non lu</button>' : ""}</div>
       <p class="muted" style="font-size:12px">Clavier : 1–4 = réponse · ← → = navigation · i = inverser</p>
-      <div class="navb"><button class="btn" id="ex">💾 Sauvegarder</button><button class="btn" id="fin">Terminer</button></div></div></div>`;
+      <div class="navb"><button class="btn" id="ex">💾 Sauvegarder</button><button class="btn" id="fin">Terminer</button></div>
+      <p class="muted" style="font-size:12px;margin-top:8px">Progression enregistrée sur cet appareil. <a href="#" id="exc" style="color:var(--mut)">Exporter une copie (CSV)</a></p></div></div>`;
     const ptsOf = i => pts.filter(p => p.i === i);
     const full = () => openFs(i => [c.images[i], [], { points: ptsOf(i) }], c.images.length, cur, fil, i => { cur = i; render(); });
     const render = () => { V = viewer($("#vw"), c.images[cur], [], Object.assign(fil, { count: [cur, c.images.length], openFull: full,
@@ -439,7 +440,7 @@ function tabRelecteur() {
       t.pos = idx; store.set(t); Object.assign(ans, t.answers); return true; };
     const goTo = i => { setPos(i); draw(); scrollTo(0, 0); };
     const advance = () => { if (!save()) { toast("Choisissez une réponse (1 à 4)"); return; }
-      const n = Object.keys(ans).length; if (n % 25 === 0 && n) toast(`${n} cas lus — pensez à 💾 sauvegarder`); else toast("Enregistré ✓");
+      const n = Object.keys(ans).length; toast(`Enregistré ✓ (${n} lus)`);
       if (idx < order.length - 1) goTo(idx + 1); else if (confirm("Dernier cas. Terminer la relecture et déverrouiller les résultats ?")) finish(); };
     const pick = (kk, keep) => { k = kk; document.querySelectorAll(".ech .btn").forEach(b => b.classList.toggle("sel", +b.dataset.k === k));
       $("#det").style.display = k >= 3 ? "block" : "none"; if (k < 3 && !keep) advance(); };
@@ -453,7 +454,8 @@ function tabRelecteur() {
     $("#nx").onclick = advance;
     $("#pv").onclick = () => { save(); if (idx > 0) goTo(idx - 1); };
     if ($("#nu")) $("#nu").onclick = () => { save(); goTo(next); };
-    $("#ex").onclick = () => { save(); exportCsv(); };
+    $("#ex").onclick = () => { const ok = save(); const t = store.get(); t.pos = idx; store.set(t); toast(ok ? `Progression enregistrée ✓ (${Object.keys(ans).length} lus)` : "Position enregistrée ✓ (cas non répondu)"); };
+    $("#exc").onclick = e => { e.preventDefault(); save(); exportCsv(); };
     $("#fin").onclick = () => { save(); finish(); };
     document.onkeydown = e => { if (!$(".ech") || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (/^[1-4]$/.test(e.key)) pick(+e.key); else if (e.key === "ArrowRight" || e.key === "Enter") advance(); else if (e.key === "ArrowLeft") $("#pv").click();
