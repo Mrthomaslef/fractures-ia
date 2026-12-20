@@ -417,6 +417,8 @@ function lockScreen() {
 const ECH = [  // échelle de confiance à 4 niveaux (choix forcé) -> verdict + probabilité pour la courbe ROC
   { k: 1, fx: false, p: 5, t: "Certainement pas de fracture", c: "Non<br><small>certain</small>", cls: "ok" }, { k: 2, fx: false, p: 30, t: "Probablement pas de fracture", c: "Non<br><small>probable</small>", cls: "ok2" },
   { k: 3, fx: true, p: 70, t: "Probablement une fracture", c: "Oui<br><small>probable</small>", cls: "ko2" }, { k: 4, fx: true, p: 95, t: "Certainement une fracture", c: "Oui<br><small>certain</small>", cls: "ko" }];
+window.addEventListener("error", e => toast("⚠︎ " + (e.message || "erreur") + (e.lineno ? " (l." + e.lineno + ")" : "")));
+window.addEventListener("unhandledrejection", e => toast("⚠︎ " + (e.reason && e.reason.message || e.reason)));
 function tap(el, fn) {   // déclenche au relâcher du doigt (fiable sur iOS) ou au clic souris, une seule fois
   if (!el) return; let t = 0, x0 = 0, y0 = 0;
   el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; });
@@ -491,11 +493,12 @@ function tabRelecteur() {
       $("#th").innerHTML = c.images.map((x, i) => `<div class="tb ${i === cur ? "on" : ""}" data-i="${i}"><img src="${x}">${ptsOf(i).length ? "<i>📍</i>" : ""}</div>`).join("");
       document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
     render();
-    const save = () => { if (!k) return false; const e = ECH[k - 1], t = store.get();
+    const save = () => { if (!k) return false; const e = ECH[k - 1], t = store.get(); t.answers = t.answers || {};
       t.answers[id] = { k, fx: e.fx, conf: e.p, pts: e.fx ? pts : [], loc: $("#lo").value.trim(), type: $("#ty").value.trim(), sub: e.fx && $("#su").checked, com: $("#co").value.trim(), at: new Date().toISOString() };
       t.pos = idx; store.set(t); Object.assign(ans, t.answers); return true; };
     const goTo = i => { setPos(i); draw(); scrollTo(0, 0); };
-    const advance = () => { if (!save()) { toast("Choisissez une réponse (1 à 4)"); return; }
+    const advance = () => { let ok = false; try { ok = save(); } catch (er) { toast("⚠︎ " + er.message); console.error(er); }
+      if (!ok && !k) { toast("Choisissez une réponse (1 à 4)"); return; }
       const n = Object.keys(ans).length; toast(`Enregistré ✓ (${n} lus)`);
       if (idx < order.length - 1) goTo(idx + 1); else if (confirm("Dernier cas. Terminer la relecture et déverrouiller les résultats ?")) finish(); };
     const pick = (kk, keep) => { k = kk; document.querySelectorAll(".ech .btn").forEach(b => b.classList.toggle("sel", +b.dataset.k === k));
