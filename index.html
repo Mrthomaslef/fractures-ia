@@ -107,7 +107,11 @@ th{color:var(--mut);font-weight:600}
 .fs{position:fixed;inset:0;background:#000;z-index:50;display:none;align-items:center;justify-content:center}
 .fs.on{display:flex}.fs .viewer{width:100%;height:100%;border-radius:0;display:flex;align-items:center;justify-content:center}
 .fs .viewer img{max-height:100vh}
-.fs .x{position:absolute;top:12px;right:12px;z-index:3}
+.fs{flex-direction:column}.fs .viewer{flex:1;min-height:0}.fs .viewer img{max-height:calc(100vh - 90px)}
+.fsbar{display:flex;gap:10px;justify-content:center;width:100%;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#000}
+.fsbar .btn{min-width:64px;min-height:48px;font-size:17px;touch-action:manipulation}.fsbar .pri{flex:1;max-width:260px}
+.viewer .cnt{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center;align-items:center;pointer-events:none;font-size:11px;color:#fffa}
+.viewer .cnt i{width:7px;height:7px;border-radius:50%;background:#fff5}.viewer .cnt i.on{background:var(--acc)}.viewer .cnt span{margin-left:6px;text-shadow:0 0 3px #000}
 </style>
 </head>
 <body>
@@ -123,7 +127,7 @@ th{color:var(--mut);font-weight:600}
   </nav>
 </header>
 <main id="main"></main>
-<div class="fs" id="fs"><button class="btn x" id="fsx">✕ Fermer</button><div class="viewer" id="fsv"></div></div>
+<div class="fs" id="fs"><div class="viewer" id="fsv"></div><div class="fsbar"><button class="btn" id="fsp">◀</button><button class="btn pri" id="fsx">✕ Fermer</button><button class="btn" id="fsn">▶</button></div></div>
 <script src="data/embedded_data.js" onerror="void 0"></script>
 <script>
 let D = null, C = [];
@@ -180,7 +184,8 @@ function md(src) {  // mini-rendu Markdown (titres, listes, tableaux, citations/
 
 /* ---------- visionneuse : zoom/déplacement, contraste, cadres ---------- */
 function viewer(el, src, boxes, opts = {}) {
-  el.innerHTML = `<div class="stage"><img src="${src}" alt="radiographie anonymisée"><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>`;
+  el.innerHTML = `<div class="stage"><img src="${src}" alt="radiographie anonymisée"><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>` +
+    (opts.count && opts.count[1] > 1 ? `<div class="cnt">${Array.from({ length: opts.count[1] }, (_, i) => `<i class="${i === opts.count[0] ? "on" : ""}"></i>`).join("")}<span>${opts.count[0] + 1}/${opts.count[1]} · swipe ⇆</span></div>` : "");
   const st = $(".stage", el), img = $("img", el), svg = $("svg", el);
   let s = 1, x = 0, y = 0, drag = null, dist = null;
   const apply = () => { st.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
@@ -196,17 +201,29 @@ function viewer(el, src, boxes, opts = {}) {
   el.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; down = [e.clientX, e.clientY, Date.now()]; el.setPointerCapture(e.pointerId); };
   el.onpointermove = e => { if (drag && s > 1) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; apply(); } };
   el.onpointerup = e => { drag = null;
+    if (down && opts.onSwipe && s <= 1.01 && !dist) { const dx = e.clientX - down[0], dy = e.clientY - down[1];
+      if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) { down = null; opts.onSwipe(dx < 0 ? 1 : -1); return; } }
     if (opts.onTap && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8 && Date.now() - down[2] < 500) {
       const r = img.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
       if (u >= 0 && u <= 1 && v >= 0 && v <= 1) opts.onTap(+u.toFixed(4), +v.toFixed(4)); } down = null; };
   el.ontouchmove = e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     if (dist) { s = Math.max(1, s * d / dist); if (s === 1) { x = y = 0; } apply(); } dist = d; } };
   el.ontouchend = () => dist = null;
-  el.ondblclick = () => { if (opts.fs !== false && !opts.onTap) openFs(src, boxes, opts); };
+  el.ondblclick = () => { if (opts.fs !== false && !opts.onTap) (opts.openFull || (() => openFs(() => [src, boxes, {}], 1, 0, opts)))(); };
   return { setFilter(o) { Object.assign(opts, o); filt(); }, reset() { s = 1; x = y = 0; apply(); } };
 }
-function openFs(src, boxes, opts) { $("#fs").classList.add("on"); viewer($("#fsv"), src, boxes, Object.assign({}, opts, { fs: false })); }
-$("#fsx").onclick = () => $("#fs").classList.remove("on");
+let fsClose = null;
+function openFs(get, n, i, opts, onClose) {   // get(i) -> [src, boxes, options en plus] ; swipe ou ◀ ▶ pour changer d'incidence
+  $("#fs").classList.add("on"); fsClose = () => { $("#fs").classList.remove("on"); onClose && onClose(i); };
+  const show = () => { const [src, boxes, extra] = get(i);
+    viewer($("#fsv"), src, boxes, Object.assign({}, opts, { onTap: null, openFull: null }, extra || {}, { fs: false, count: [i, n], onSwipe: n > 1 ? d => { i = (i + d + n) % n; show(); } : null }));
+    $("#fsp").style.visibility = $("#fsn").style.visibility = n > 1 ? "visible" : "hidden"; };
+  $("#fsp").onclick = () => { i = (i - 1 + n) % n; show(); }; $("#fsn").onclick = () => { i = (i + 1) % n; show(); };
+  show();
+}
+$("#fsx").onclick = () => fsClose && fsClose();
+document.addEventListener("keydown", e => { if (!$("#fs").classList.contains("on")) return;
+  if (e.key === "Escape") fsClose(); else if (e.key === "ArrowRight") $("#fsn").click(); else if (e.key === "ArrowLeft") $("#fsp").click(); else return; e.stopImmediatePropagation(); e.preventDefault(); }, true);
 
 /* ---------- RÉSULTATS ---------- */
 let filt = { q: "", g: "", c: "", d: "" };
@@ -285,7 +302,9 @@ function openCase(id) {
     if (show.cons) (c.consensus?.annotations || []).forEach(b => b.image === name && out.push([b, "#ffd000", `Consensus (cadre ${c.consensus.source}) : ` + (b.label || ""), false]));
     return out; };
   const nm = i => (c.names || c.images.map(x => x.split("/").pop()))[i];
-  const render = () => { const src = c.images[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), fil);
+  const full = () => openFs(i => [c.images[i], boxesFor(nm(i)), {}], c.images.length, cur, fil, i => { cur = i; render(); });
+  const render = () => { const src = c.images[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), Object.assign(fil, { count: [cur, c.images.length], openFull: full,
+      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null }));
     const who = i => [["neon1", "#38c8ff"], ["opus1", "#ff8a3c"], ["consensus", "#ffd000"]].filter(([k]) => (c[k]?.annotations || []).some(b => b.image === nm(i))).map(([, col]) => `<i style="background:${col}"></i>`).join("");
     $("#th").innerHTML = c.images.map((s, i) => `<span class="tw2"><img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}"><span class="mk">${who(i)}</span></span>`).join("");
     document.querySelectorAll("#th img").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
@@ -300,7 +319,7 @@ function openCase(id) {
   $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); };
   $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
   $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
-  $("#fsb").onclick = () => openFs(c.images[cur], boxesFor(nm(cur)), fil);
+  $("#fsb").onclick = full;
   scrollTo(0, 0);
 }
 
@@ -409,7 +428,9 @@ function tabRelecteur() {
       <p class="muted" style="font-size:12px">Clavier : 1–4 = réponse · ← → = navigation · i = inverser</p>
       <div class="navb"><button class="btn" id="ex">💾 Sauvegarder</button><button class="btn" id="fin">Terminer</button></div></div></div>`;
     const ptsOf = i => pts.filter(p => p.i === i);
-    const render = () => { V = viewer($("#vw"), c.images[cur], [], Object.assign(fil, { points: ptsOf(cur), onTap: (u, v) => { pts.push({ i: cur, x: u, y: v }); if (k < 3) pick(3, true); $("#ptn").textContent = pts.length; render(); } }));
+    const full = () => openFs(i => [c.images[i], [], { points: ptsOf(i) }], c.images.length, cur, fil, i => { cur = i; render(); });
+    const render = () => { V = viewer($("#vw"), c.images[cur], [], Object.assign(fil, { count: [cur, c.images.length], openFull: full,
+      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null, points: ptsOf(cur), onTap: (u, v) => { pts.push({ i: cur, x: u, y: v }); if (k < 3) pick(3, true); $("#ptn").textContent = pts.length; render(); } }));
       $("#th").innerHTML = c.images.map((x, i) => `<div class="tb ${i === cur ? "on" : ""}" data-i="${i}"><img src="${x}">${ptsOf(i).length ? "<i>📍</i>" : ""}</div>`).join("");
       document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
     render();
@@ -428,7 +449,7 @@ function tabRelecteur() {
     $("#ptc").onclick = () => { pts = pts.filter(p => p.i !== cur); $("#ptn").textContent = pts.length; render(); };
     $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); }; $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
     $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
-    $("#fsb").onclick = () => openFs(c.images[cur], [], Object.assign({}, fil, { onTap: null, points: ptsOf(cur) }));
+    $("#fsb").onclick = full;
     $("#nx").onclick = advance;
     $("#pv").onclick = () => { save(); if (idx > 0) goTo(idx - 1); };
     if ($("#nu")) $("#nu").onclick = () => { save(); goTo(next); };
