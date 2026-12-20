@@ -662,6 +662,13 @@ async function gate() {
     D = await unlock(key); C = D.cases; go((location.hash || "#resultats").slice(1)); };
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
+/* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
+const BUILD = "1797764360";
+(async () => { if (location.protocol === "file:") return;
+  try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
+    const m = h.match(/const BUILD = "(\d+)"/);
+    if (m && m[1] !== BUILD && !sessionStorage.getItem("fx_maj" + m[1])) { try { sessionStorage.setItem("fx_maj" + m[1], 1); } catch {} location.replace(location.pathname + "?v=" + m[1] + location.hash); }
+  } catch {} })();
 storeInit().then(gate);
 
 /* ---------- pull-to-refresh (tactile + souris) ---------- */
