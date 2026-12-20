@@ -77,6 +77,8 @@ th{color:var(--mut);font-weight:600}
 .form label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
 .form input[type=text],.form textarea{width:100%;background:var(--panel2);color:var(--txt);border:1px solid #2a3a49;border-radius:8px;padding:8px}
 .bar{height:8px;background:#22303d;border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.gtag{display:inline-block;background:#3ddc84;color:#062;font-size:11px;font-weight:800;border-radius:4px;padding:0 4px;line-height:15px}
+.gnote{font-size:12px;background:rgba(61,220,132,.1);border:1px solid #3ddc84;border-radius:8px;padding:6px 10px;margin:6px 0}
 .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:4px 0 8px}
 .rhead .reg{background:var(--panel2);color:var(--txt);border-radius:99px;padding:3px 10px;font-weight:600}
 .ech{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ech .btn{padding:10px 2px;font-size:14px;line-height:1.25;font-weight:700;touch-action:manipulation;min-height:60px}
@@ -330,7 +332,8 @@ function openCase(id) {
     <div class="tools"><span class="legend"><span><span class="sw" style="display:inline-block;width:18px;border-top:3px solid #ffd000;vertical-align:middle"></span> consensus</span><span><span style="display:inline-block;width:18px;border-top:2px dashed #38c8ff;vertical-align:middle"></span> Neon</span><span><span style="display:inline-block;width:18px;border-top:2px dashed #ff8a3c;vertical-align:middle"></span> Opus</span></span>
       <label>Lum. <input type="range" id="lb" min="0.4" max="2" step="0.05" value="1"></label><label>Contr. <input type="range" id="lc" min="0.5" max="3" step="0.05" value="1"></label>
       <label><input type="checkbox" id="li"> inverser</label><button class="btn" id="fsb">⛶ plein écran</button></div>
-    <div class="thumbs" id="th"></div><p class="muted" style="font-size:12px">Molette / pincer pour zoomer, glisser pour déplacer, double-clic pour le plein écran.</p></div>
+    <div class="thumbs" id="th"></div><p id="gnote" class="gnote" style="display:none">🟩 Image annotée par <b>Gleamer BoneView</b> (capture de la console PACS ; étiquettes masquées à l'anonymisation). Jamais montrée aux modèles ni en relecture.</p>
+    <p class="muted" style="font-size:12px">Molette / pincer pour zoomer, glisser pour déplacer, double-clic pour le plein écran. Vignettes <b class="gtag">G</b> = images Gleamer.</p></div>
   <div>
     <div class="panel"><h3>Qui a positivé quoi ?</h3><div class="tw"><table class="who">
       <tr><th>Lecteur</th><th>Verdict</th><th>Localisation</th><th>Cadre</th></tr>
@@ -352,12 +355,14 @@ function openCase(id) {
     if (show.opus) (c.opus1?.annotations || []).forEach(b => b.image === name && out.push([b, "#ff8a3c", "Opus", true]));
     if (show.cons) (c.consensus?.annotations || []).forEach(b => b.image === name && out.push([b, "#ffd000", `Consensus (cadre ${c.consensus.source}) : ` + (b.label || ""), false]));
     return out; };
-  const nm = i => (c.names || c.images.map(x => x.split("/").pop()))[i];
-  const full = () => openFs(i => [c.images[i], boxesFor(nm(i)), {}], c.images.length, cur, fil, i => { cur = i; render(); });
-  const render = () => { const src = c.images[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), Object.assign(fil, { count: [cur, c.images.length], openFull: full,
-      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null }));
+  const IM = [...c.images, ...(c.gimages || [])], NG = c.images.length;   // natives puis images annotées par Gleamer
+  const nm = i => i < NG ? (c.names || c.images.map(x => x.split("/").pop()))[i] : "";
+  const full = () => openFs(i => [IM[i], boxesFor(nm(i)), {}], IM.length, cur, fil, i => { cur = i; render(); });
+  const render = () => { const src = IM[cur]; V = viewer($("#vw"), src, boxesFor(nm(cur)), Object.assign(fil, { count: [cur, IM.length], openFull: full,
+      onSwipe: IM.length > 1 ? d => { cur = (cur + d + IM.length) % IM.length; render(); } : null }));
+    $("#gnote").style.display = cur >= NG ? "block" : "none";
     const who = i => [["neon1", "#38c8ff"], ["opus1", "#ff8a3c"], ["consensus", "#ffd000"]].filter(([k]) => (c[k]?.annotations || []).some(b => b.image === nm(i))).map(([, col]) => `<i style="background:${col}"></i>`).join("");
-    $("#th").innerHTML = c.images.map((s, i) => `<span class="tw2"><img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}"><span class="mk">${who(i)}</span></span>`).join("");
+    $("#th").innerHTML = IM.map((s, i) => `<span class="tw2"><img src="${s}" class="${i === cur ? "on" : ""}" data-i="${i}"><span class="mk">${i >= NG ? '<b class="gtag">G</b>' : who(i)}</span></span>`).join("");
     document.querySelectorAll("#th img").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); };
   // ouvre directement l'image où se trouve le cadre du consensus (sinon d'un lecteur)
   const firstAnn = [c.consensus, c.neon1, c.opus1].flatMap(l => l?.annotations || [])[0];
@@ -589,7 +594,7 @@ async function deriveKey(code, meta) {
 const dec = (key, buf) => crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
 async function unlock(key) {
   const data = JSON.parse(new TextDecoder().decode(await dec(key, new Uint8Array(await (await fetch("enc/data.bin")).arrayBuffer()))));
-  const all = data.cases.flatMap(c => c.images); let n = 0;
+  const all = data.cases.flatMap(c => [...c.images, ...(c.gimages || [])]); let n = 0;
   $("#main").innerHTML = '<div class="lock"><div class="big">🔓</div><p>Déchiffrement des radiographies… <b id="pg">0</b>/' + all.length + "</p></div>";
   const urls = {};
   let ko = 0;
@@ -601,7 +606,7 @@ async function unlock(key) {
     if (!urls[src]) { ko++; urls[src] = "icon.svg"; }
     $("#pg").textContent = ++n; }));
   if (ko) setTimeout(() => toast(`⚠︎ ${ko} image(s) non chargée(s) : rechargez la page`), 500);
-  data.cases.forEach(c => { c.names = c.images.map(x => x.split("/").pop()); c.images = c.images.map(x => urls[x]); });
+  data.cases.forEach(c => { c.names = c.images.map(x => x.split("/").pop()); c.images = c.images.map(x => urls[x]); c.gimages = (c.gimages || []).map(x => urls[x]); });
   return data;
 }
 async function gate() {
