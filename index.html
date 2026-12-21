@@ -37,7 +37,7 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 .viewer .im{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none;pointer-events:none}
 @media (min-width:821px){.rev{grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr);gap:12px}.rev .viewer .im{max-height:calc(100vh - 170px)}.rev .panel{font-size:13px;padding:12px}.rev .ech .btn{min-height:46px;font-size:13px;padding:6px 2px}.rev .ech .btn small{font-size:11px}.rev .navb .btn{min-height:40px;font-size:14px}.rev .form label{font-size:12px;margin:6px 0 3px}.rev .muted{font-size:12px}.rev .rhead{font-size:12px}}
 .viewer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.viewer .vnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:64px;border:0;border-radius:10px;background:#000a;color:#fff;font-size:30px;line-height:1;cursor:pointer;opacity:.75;touch-action:manipulation}.viewer .vnav:hover{opacity:1;background:#000d}.viewer .vnav.l{left:6px}.viewer .vnav.r{right:6px}
+.viewer .vnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:64px;border:0;border-radius:10px;background:#000a;color:#fff;font-size:30px;line-height:1;cursor:pointer;opacity:.75;touch-action:manipulation}.viewer .vcount{position:absolute;top:8px;left:8px;z-index:3;background:#000b;color:#fff;font-size:14px;font-weight:700;padding:3px 9px;border-radius:8px;pointer-events:none}.viewer .vnav:hover{opacity:1;background:#000d}.viewer .vnav.l{left:6px}.viewer .vnav.r{right:6px}
 .thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
 .thumbs img{height:64px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#000}
 .thumbs img.on{border-color:var(--acc)}
@@ -242,7 +242,8 @@ function md(src) {  // mini-rendu Markdown (titres, listes, tableaux, citations/
 function viewer(el, src, boxes, opts = {}) {
   el.innerHTML = `<div class="stage"><canvas class="im" role="img" aria-label="radiographie anonymisée" style="visibility:hidden"></canvas><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>` +
     (opts.count && opts.count[1] > 1 && opts.onSwipe ? `<button class="vnav l" aria-label="incidence précédente">‹</button><button class="vnav r" aria-label="incidence suivante">›</button>` : "") +
-    (opts.count && opts.count[1] > 1 ? `<div class="cnt">${Array.from({ length: opts.count[1] }, (_, i) => `<i class="${i === opts.count[0] ? "on" : ""}"></i>`).join("")}<span>${opts.count[0] + 1}/${opts.count[1]} · swipe ⇆</span></div>` : "");
+    (opts.count && opts.count[1] > 1 ? `<div class="cnt">${Array.from({ length: opts.count[1] }, (_, i) => `<i class="${i === opts.count[0] ? "on" : ""}"></i>`).join("")}</div>` : "") +
+    (opts.count ? `<div class="vcount">${opts.count[0] + 1} / ${opts.count[1]}</div>` : "");
   const st = $(".stage", el), img = $("canvas", el), svg = $("svg", el);
   { const im = new Image(); im.onload = () => { img.width = im.naturalWidth; img.height = im.naturalHeight; img.getContext("2d").drawImage(im, 0, 0); img.style.visibility = ""; }; im.src = src; }
   el.querySelectorAll(".vnav").forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = e => { e.stopPropagation(); opts.onSwipe(b.classList.contains("l") ? -1 : 1); }; });
@@ -680,7 +681,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797889384";
+const BUILD = "1797889807";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
