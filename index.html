@@ -542,7 +542,7 @@ function tabRelecteur() {
       <div class="navb"><button class="btn" id="ex">💾 Sauvegarder</button><button class="btn" id="fin">Terminer</button></div>
       <p class="muted" style="font-size:12px;margin-top:8px">Progression enregistrée sur cet appareil. <a href="#" id="exc" style="color:var(--mut)">Exporter une copie (CSV)</a></p></div></div>`;
     const ptsOf = i => pts.filter(p => p.i === i);
-    const addPt = (i, u, v) => { pts.push({ i, x: u, y: v }); if (k < 3) pick(3, true); $("#ptn").textContent = pts.length; };
+    const addPt = (i, u, v) => { pts.push({ i, x: u, y: v }); if (k < 3) pick(4, true); $("#ptn").textContent = pts.length; };
     const undo = () => { pts.pop(); $("#ptn").textContent = pts.length; };
     const clearImg = i => { pts = pts.filter(p => p.i !== i); $("#ptn").textContent = pts.length; };
     const fsMaj = i => { fsV && fsV.setPoints(ptsOf(i)); const b = $("#fst .mk-hint b"); if (b) b.textContent = pts.length; };   // sans redessiner : le zoom est conservé
@@ -681,7 +681,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797889265";
+const BUILD = "1797889310";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
