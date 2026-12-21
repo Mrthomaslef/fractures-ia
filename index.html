@@ -157,7 +157,7 @@ const store = { get() { return JSON.parse(JSON.stringify(MEM || {})); },
     idb("readwrite", s => s.put(j, LS)); if (!local) pushSoon(); },
   clear() { MEM = {}; try { localStorage.removeItem(LS); } catch {} idb("readwrite", s => s.delete(LS)); } };
 /* ---------- synchro des relectures par pseudo (TL / MP) : Apps Script sur le Drive du propriétaire ---------- */
-const RELECTEURS = ["TL", "MP"];
+const RELECTEURS = ["TL", "MP", "HM"];
 const SY = () => (D && D.sync) || null;
 let syncTimer = null, syncMsg = "";
 function syncStatus(t) { syncMsg = t; const e = $("#sync"); if (e) e.textContent = t; }
@@ -478,7 +478,7 @@ function tabRelecteur() {
       <li>Si fracture : touchez l'image pour la pointer, précisez si besoin, puis « Suivant ».</li>
       <li>Chaque réponse est enregistrée automatiquement sur cet appareil ; vous pouvez fermer et reprendre plus tard. Sur iPhone, ajoutez le site à l'écran d'accueil pour éviter l'effacement automatique par Safari.</li></ul>
       <p><b>Qui relit ?</b></p>
-      <div class="ech" style="grid-template-columns:1fr 1fr">${RELECTEURS.map(r => `<button class="btn pri" data-r="${r}" style="font-size:20px">${r}</button>`).join("")}</div>
+      <div class="ech" style="grid-template-columns:repeat(${RELECTEURS.length},1fr)">${RELECTEURS.map(r => `<button class="btn pri" data-r="${r}" style="font-size:20px">${r}</button>`).join("")}</div>
       <p class="muted" style="font-size:13px">${SY() ? "☁︎ Votre progression est enregistrée à votre pseudo : vous pouvez changer d'appareil et reprendre où vous en étiez." : "Progression enregistrée sur cet appareil."}</p>
       <p><label class="btn" style="margin:0">↺ Reprendre depuis un CSV<input type="file" id="imp" accept=".csv,text/csv" hidden></label></p></div>`;
     document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { const r = b.dataset.r;
@@ -663,7 +663,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797779302";
+const BUILD = "1797847547";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
