@@ -34,9 +34,10 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 @media (max-width:820px){.case{grid-template-columns:1fr}.case>div:last-child{order:-1}}
 .viewer{background:#000;border-radius:var(--r);position:relative;overflow:hidden;touch-action:none}
 .viewer .stage{position:relative;display:inline-block;transform-origin:0 0}
-.viewer img{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none;pointer-events:none}
-@media (min-width:821px){.rev{grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr);gap:12px}.rev .viewer img{max-height:calc(100vh - 170px)}.rev .panel{font-size:13px;padding:12px}.rev .ech .btn{min-height:46px;font-size:13px;padding:6px 2px}.rev .ech .btn small{font-size:11px}.rev .navb .btn{min-height:40px;font-size:14px}.rev .form label{font-size:12px;margin:6px 0 3px}.rev .muted{font-size:12px}.rev .rhead{font-size:12px}}
+.viewer .im{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none;pointer-events:none}
+@media (min-width:821px){.rev{grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr);gap:12px}.rev .viewer .im{max-height:calc(100vh - 170px)}.rev .panel{font-size:13px;padding:12px}.rev .ech .btn{min-height:46px;font-size:13px;padding:6px 2px}.rev .ech .btn small{font-size:11px}.rev .navb .btn{min-height:40px;font-size:14px}.rev .form label{font-size:12px;margin:6px 0 3px}.rev .muted{font-size:12px}.rev .rhead{font-size:12px}}
 .viewer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.viewer .vnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:64px;border:0;border-radius:10px;background:#000a;color:#fff;font-size:30px;line-height:1;cursor:pointer;opacity:.75;touch-action:manipulation}.viewer .vnav:hover{opacity:1;background:#000d}.viewer .vnav.l{left:6px}.viewer .vnav.r{right:6px}
 .thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
 .thumbs img{height:64px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#000}
 .thumbs img.on{border-color:var(--acc)}
@@ -97,7 +98,7 @@ th{color:var(--mut);font-weight:600}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%) translateY(20px);background:#000c;color:#fff;padding:10px 16px;border-radius:99px;opacity:0;transition:.2s;pointer-events:none;z-index:99;font-size:14px}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .rev .viewer{display:flex;justify-content:center;align-items:center;min-height:200px}
-@media (max-width:820px){body.rv header h1{display:none}.rev .viewer img{max-height:40vh}.rev .thumbs img{height:44px}.rev .tools .btn{white-space:nowrap;flex:1 0 auto}.rev .tools .btn.ico{flex:0 0 auto;min-width:48px;font-size:18px}.rev .tools{margin:6px 0;flex-wrap:nowrap;overflow-x:auto}.rev{gap:8px}.rev .panel{padding:12px}}
+@media (max-width:820px){body.rv header h1{display:none}.rev .viewer .im{max-height:40vh}.rev .thumbs img{height:44px}.rev .tools .btn{white-space:nowrap;flex:1 0 auto}.rev .tools .btn.ico{flex:0 0 auto;min-width:48px;font-size:18px}.rev .tools{margin:6px 0;flex-wrap:nowrap;overflow-x:auto}.rev{gap:8px}.rev .panel{padding:12px}}
 .lock{text-align:center;padding:40px 16px}
 .lock .big{font-size:42px}
 .kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px}
@@ -112,8 +113,8 @@ th{color:var(--mut);font-weight:600}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
 .fs{position:fixed;inset:0;background:#000;z-index:50;display:none;align-items:center;justify-content:center}
 .fs.on{display:flex}.fs .viewer{width:100%;height:100%;border-radius:0;display:flex;align-items:center;justify-content:center}
-.fs .viewer img{max-height:100vh}
-.fs{flex-direction:column}.fs .viewer{flex:1;min-height:0}.fs .viewer img{max-height:calc(100vh - 90px)}
+.fs .viewer .im{max-height:100vh}
+.fs{flex-direction:column}.fs .viewer{flex:1;min-height:0}.fs .viewer .im{max-height:calc(100vh - 90px)}
 .fsbar{display:flex;gap:10px;justify-content:center;width:100%;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#000}
 .fstools{padding:8px 12px 0;align-items:center;flex-wrap:wrap}.fstools .btn{min-height:42px;font-size:15px;min-width:0}
 .mk-hint{color:#ffd0dc;font-size:13px}.btn.mk{border-color:#ff3b6b}
@@ -239,9 +240,12 @@ function md(src) {  // mini-rendu Markdown (titres, listes, tableaux, citations/
 
 /* ---------- visionneuse : zoom/déplacement, contraste, cadres ---------- */
 function viewer(el, src, boxes, opts = {}) {
-  el.innerHTML = `<div class="stage"><img src="${src}" alt="radiographie anonymisée"><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>` +
+  el.innerHTML = `<div class="stage"><canvas class="im" role="img" aria-label="radiographie anonymisée" style="visibility:hidden"></canvas><svg viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>` +
+    (opts.count && opts.count[1] > 1 && opts.onSwipe ? `<button class="vnav l" aria-label="incidence précédente">‹</button><button class="vnav r" aria-label="incidence suivante">›</button>` : "") +
     (opts.count && opts.count[1] > 1 ? `<div class="cnt">${Array.from({ length: opts.count[1] }, (_, i) => `<i class="${i === opts.count[0] ? "on" : ""}"></i>`).join("")}<span>${opts.count[0] + 1}/${opts.count[1]} · swipe ⇆</span></div>` : "");
-  const st = $(".stage", el), img = $("img", el), svg = $("svg", el);
+  const st = $(".stage", el), img = $("canvas", el), svg = $("svg", el);
+  { const im = new Image(); im.onload = () => { img.width = im.naturalWidth; img.height = im.naturalHeight; img.getContext("2d").drawImage(im, 0, 0); img.style.visibility = ""; }; im.src = src; }
+  el.querySelectorAll(".vnav").forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = e => { e.stopPropagation(); opts.onSwipe(b.classList.contains("l") ? -1 : 1); }; });
   let s = 1, x = 0, y = 0;
   const filt = () => { img.style.filter = `brightness(${opts.b || 1}) contrast(${opts.c || 1}) ${opts.inv ? "invert(1)" : ""}`; };
   filt();
@@ -677,7 +681,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797889157";
+const BUILD = "1797889265";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
