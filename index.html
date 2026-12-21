@@ -208,10 +208,10 @@ function chip(lbl, v) {   // v: true/false/"POS"/"DOUTE"/"NEG"/null
 function chips(c) { const r = refOf(c);
   return `<div class="chips">${chip("Gleamer", c.gleamer || null)}${chip("Neon", c.neon1 ? !!c.neon1.fracture : null)}${chip("Opus", c.opus1 ? !!c.opus1.fracture : null)}${chip("Consensus", c.consensus ? !!c.consensus.fracture : null)}${r ? chip("Réf.", r.fx) : ""}</div>`; }
 function gPill(g) { return g === "POS" ? '<span class="pill p-pos">Gleamer POS</span>' : g === "DOUTE" ? '<span class="pill p-dou">Gleamer DOUTE</span>' : g === "NEG" ? '<span class="pill p-neg">Gleamer NEG</span>' : ""; }
-function refOf(c) {  // référence : relecture locale > reference.csv
+function refOf(c) {  // référence : lecture à 2 lecteurs (reference.csv) > relecture de cet appareil
+  if (c.ref.fracture === "1" || c.ref.fracture === "0") return { fx: c.ref.fracture === "1", src: "csv" };
   const s = store.get(); const r = (s.answers || {})[c.id];
   if (r && (r.fx === true || r.fx === false)) return { fx: r.fx, src: "relecture" };
-  if (c.ref.fracture === "1" || c.ref.fracture === "0") return { fx: c.ref.fracture === "1", src: "csv" };
   return null;
 }
 function md(src) {  // mini-rendu Markdown (titres, listes, tableaux, citations/callouts, gras, code, liens)
@@ -446,6 +446,8 @@ function tabStats() {
       return `<tr><td>${n}</td><td>${p.filter(Boolean).length}/${N}</td><td>${Math.round(100 * po)} %</td><td>${((po - pe) / (1 - pe)).toFixed(2)}</td><td>${p.filter((v, i) => !v && g[i]).length}</td><td>${p.filter((v, i) => v && !g[i]).length}</td></tr>`; }).join("") +
     `</table></div></div>`;
   h += `<div class="doc" style="max-width:none">${md(D.docs.comparaison || "")}</div>`;
+  if (D.docs && D.docs.rendu) h += `<div class="panel doc" style="margin-top:14px">${md(D.docs.rendu)}</div>`;
+  if (D.docs && D.docs.lecteurs) h += `<div class="panel doc" style="margin-top:14px">${md(D.docs.lecteurs)}</div>`;
   $("#main").innerHTML = h;
   // les identifiants de cas deviennent cliquables
   document.querySelectorAll(".doc td").forEach(td => { if (/CAS\d{3}/.test(td.textContent)) td.innerHTML = td.textContent.replace(/CAS\d{3}/g, m => `<a href="#" data-c="${m}" style="color:var(--acc)">${m}</a>`); });
@@ -681,7 +683,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797889807";
+const BUILD = "1797890798";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
