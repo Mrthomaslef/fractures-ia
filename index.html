@@ -34,7 +34,8 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 @media (max-width:820px){.case{grid-template-columns:1fr}.case>div:last-child{order:-1}}
 .viewer{background:#000;border-radius:var(--r);position:relative;overflow:hidden;touch-action:none}
 .viewer .stage{position:relative;display:inline-block;transform-origin:0 0}
-.viewer img{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none}
+.viewer img{display:block;max-width:100%;max-height:72vh;user-select:none;-webkit-user-drag:none;pointer-events:none}
+@media (min-width:821px){.rev{grid-template-columns:minmax(0,2.6fr) minmax(280px,1fr);gap:12px}.rev .viewer img{max-height:calc(100vh - 170px)}.rev .panel{font-size:13px;padding:12px}.rev .ech .btn{min-height:46px;font-size:13px;padding:6px 2px}.rev .ech .btn small{font-size:11px}.rev .navb .btn{min-height:40px;font-size:14px}.rev .form label{font-size:12px;margin:6px 0 3px}.rev .muted{font-size:12px}.rev .rhead{font-size:12px}}
 .viewer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
 .thumbs img{height:64px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#000}
@@ -259,15 +260,26 @@ function viewer(el, src, boxes, opts = {}) {
   st.style.willChange = "transform";
   el.onwheel = e => { e.preventDefault(); const [px, py] = loc(e.clientX, e.clientY); zoomAt(px, py, s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); settle(); };
   const geom = () => { const [a, b] = [...P.values()]; const [ax, ay] = loc(a.x, a.y), [bx, by] = loc(b.x, b.y); return { d: Math.hypot(ax - bx, ay - by) || 1, mx: (ax + bx) / 2, my: (ay + by) / 2 }; };
-  el.onpointerdown = e => { try { el.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  let wl = null;   // fenêtrage type PACS : clic molette + glisser (horizontal = contraste, vertical = luminosité)
+  el.onmousedown = e => { if (e.button === 1) e.preventDefault(); };   // pas de défilement automatique du navigateur
+  el.onauxclick = e => { if (e.button === 1) e.preventDefault(); };
+  el.oncontextmenu = e => { e.preventDefault(); if (opts.onUndo) opts.onUndo(); };
+  el.onpointerdown = e => { if (e.pointerType === "mouse" && e.button === 1) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
+      wl = { x: e.clientX, y: e.clientY, b: opts.b || 1, c: opts.c || 1 }; el.style.cursor = "crosshair"; return; }
+    if (e.pointerType === "mouse" && e.button === 2) return;
+    try { el.setPointerCapture(e.pointerId); } catch {} P.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (P.size === 1) { multi = false; down = [e.clientX, e.clientY, Date.now()]; g = { x0: x, y0: y, cx: e.clientX, cy: e.clientY }; }
     else if (P.size === 2) { multi = true; down = null; const k = geom(); g = { d0: k.d, s0: s, mx0: k.mx, my0: k.my, x0: x, y0: y }; } };
-  el.onpointermove = e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  el.onpointermove = e => { if (wl) { const lim = v => Math.min(4, Math.max(0.2, v));
+      opts.c = +lim(wl.c * Math.exp((e.clientX - wl.x) / 250)).toFixed(3); opts.b = +lim(wl.b * Math.exp(-(e.clientY - wl.y) / 250)).toFixed(3); filt();
+      if (opts.onFilter) opts.onFilter(opts.b, opts.c); return; }
+    if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (P.size === 2 && g && g.d0) { const k = geom(), ns = Math.min(8, Math.max(1, g.s0 * k.d / g.d0));
       // le point sous les doigts au départ reste sous les doigts (zoom + déplacement simultanés)
       x = k.mx - (g.mx0 - g.x0) * ns / g.s0; y = k.my - (g.my0 - g.y0) * ns / g.s0; s = ns; clamp(); apply(); }
     else if (P.size === 1 && g && !multi && s > 1) { x = g.x0 + e.clientX - g.cx; y = g.y0 + e.clientY - g.cy; clamp(); apply(); } };
-  const up = e => { const wasMulti = multi; P.delete(e.pointerId); try { el.releasePointerCapture(e.pointerId); } catch {}
+  const up = e => { if (wl) { wl = null; el.style.cursor = ""; try { el.releasePointerCapture(e.pointerId); } catch {} return; }
+    const wasMulti = multi; P.delete(e.pointerId); try { el.releasePointerCapture(e.pointerId); } catch {}
     if (P.size === 1) { const [q] = [...P.values()]; g = { x0: x, y0: y, cx: q.x, cy: q.y }; return; }   // on lève un doigt du pincement : on continue à déplacer sans saut
     if (P.size) return; g = null; settle();
     if (wasMulti || !down || e.type === "pointercancel") { down = null; return; }
@@ -522,7 +534,7 @@ function tabRelecteur() {
         <label class="ck"><input type="checkbox" id="su" ${a.sub ? "checked" : ""}> fracture subtile (non déplacée / une seule incidence)</label></div>
       <details ${a.com ? "open" : ""}><summary class="muted">Commentaire</summary><textarea id="co" rows="2">${esc(a.com || "")}</textarea></details>
       <div class="navb ${k >= 3 ? "navfix" : ""}" id="navm"><button class="btn" id="pv" ${idx ? "" : "disabled"}>← Préc.</button><button class="btn pri" id="nx">Suivant →</button>${next >= 0 && next !== idx ? '<button class="btn" id="nu">Non lu ⇥</button>' : ""}</div>
-      <p class="muted" style="font-size:12px">Clavier : 1–4 = réponse · ← → = navigation · i = inverser</p>
+      <p class="muted" style="font-size:12px">Clavier : 1–4 = réponse · ← → = navigation · i = inverser · Souris : clic molette + glisser = fenêtrage, clic droit = effacer le dernier marqueur</p>
       <div class="navb"><button class="btn" id="ex">💾 Sauvegarder</button><button class="btn" id="fin">Terminer</button></div>
       <p class="muted" style="font-size:12px;margin-top:8px">Progression enregistrée sur cet appareil. <a href="#" id="exc" style="color:var(--mut)">Exporter une copie (CSV)</a></p></div></div>`;
     const ptsOf = i => pts.filter(p => p.i === i);
@@ -530,11 +542,13 @@ function tabRelecteur() {
     const undo = () => { pts.pop(); $("#ptn").textContent = pts.length; };
     const clearImg = i => { pts = pts.filter(p => p.i !== i); $("#ptn").textContent = pts.length; };
     const fsMaj = i => { fsV && fsV.setPoints(ptsOf(i)); const b = $("#fst .mk-hint b"); if (b) b.textContent = pts.length; };   // sans redessiner : le zoom est conservé
-    const full = () => openFs(i => [c.images[i], [], { points: ptsOf(i), onTap: (u, v) => { addPt(i, u, v); fsMaj(i); } }], c.images.length, cur, fil, i => { cur = i; render(); },
+    const full = () => openFs(i => [c.images[i], [], { points: ptsOf(i), onTap: (u, v) => { addPt(i, u, v); fsMaj(i); }, onUndo: () => { if (pts.length) { undo(); fsMaj(i); toast("Dernier marqueur effacé"); } } }], c.images.length, cur, fil, i => { cur = i; render(); },
       { html: i => `<span class="mk-hint">📍 Touchez l'image pour marquer · <b>${pts.length}</b> marqueur(s)</span><button class="btn" id="fsu">↶ Annuler</button><button class="btn" id="fsc">✕ Effacer cette image</button>`,
         bind: i => { $("#fsu").onclick = () => { undo(); fsMaj(i); }; $("#fsc").onclick = () => { clearImg(i); fsMaj(i); }; } });
     const render = () => { V = viewer($("#vw"), c.images[cur], [], Object.assign(fil, { count: [cur, c.images.length], openFull: full,
-      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null, points: ptsOf(cur), onTap: (u, v) => { addPt(cur, u, v); V.setPoints(ptsOf(cur)); thumbs(); } }));
+      onSwipe: c.images.length > 1 ? d => { cur = (cur + d + c.images.length) % c.images.length; render(); } : null, points: ptsOf(cur), onTap: (u, v) => { addPt(cur, u, v); V.setPoints(ptsOf(cur)); thumbs(); },
+      onUndo: () => { if (!pts.length) return; undo(); V.setPoints(ptsOf(cur)); thumbs(); toast("Dernier marqueur effacé"); },
+      onFilter: (b, cc) => { const lb = $("#lb"), lc = $("#lc"); if (lb) lb.value = b; if (lc) lc.value = cc; } }));
       thumbs(); };
     const thumbs = () => { $("#th").innerHTML = c.images.map((x, i) => `<div class="tb ${i === cur ? "on" : ""}" data-i="${i}"><img src="${x}">${ptsOf(i).length ? "<i>📍</i>" : ""}</div>`).join("");
       document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); $("#ptn").textContent = pts.length; };
@@ -663,7 +677,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797847547";
+const BUILD = "1797889157";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
