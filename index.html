@@ -533,8 +533,7 @@ function tabRelecteur() {
     <div class="panel form"><div class="echt">Fracture ?</div><div class="ech">${ECH.map(e => `<button class="btn ${e.cls} ${k === e.k ? "sel" : ""}" data-k="${e.k}" title="${e.t}">${e.c}</button>`).join("")}</div>
       <div id="det" style="display:${k >= 3 ? "block" : "none"}">
         <p class="muted" style="font-size:13px;margin:10px 0 0">📍 Touchez l'image à l'endroit de la fracture (plusieurs points possibles, sur chaque incidence).</p>
-        <label>Localisation (os, segment, côté)</label><input type="text" id="lo" value="${esc(a.loc || "")}" placeholder="ex. radius distal, métaphyse" autocomplete="off">
-        <label>Type / classification</label><input type="text" id="ty" value="${esc(a.type || "")}" placeholder="ex. extra-articulaire, Pouteau-Colles" autocomplete="off">
+        <label>Description de la fracture</label><input type="text" id="lo" value="${esc([a.loc, a.type].filter(Boolean).join(" · "))}" placeholder="ex. radius distal droit, extra-articulaire (Pouteau-Colles)" autocomplete="off">
         <label class="ck"><input type="checkbox" id="su" ${a.sub ? "checked" : ""}> fracture subtile (non déplacée / une seule incidence)</label></div>
       <details ${a.com ? "open" : ""}><summary class="muted">Commentaire</summary><textarea id="co" rows="2">${esc(a.com || "")}</textarea></details>
       <div class="navb ${k >= 3 ? "navfix" : ""}" id="navm"><button class="btn" id="pv" ${idx ? "" : "disabled"}>← Préc.</button><button class="btn pri" id="nx">Suivant →</button>${next >= 0 && next !== idx ? '<button class="btn" id="nu">Non lu ⇥</button>' : ""}</div>
@@ -558,7 +557,7 @@ function tabRelecteur() {
       document.querySelectorAll("#th .tb").forEach(e => e.onclick = () => { cur = +e.dataset.i; render(); }); $("#ptn").textContent = pts.length; };
     render();
     const save = () => { if (!k) return false; const e = ECH[k - 1], t = store.get(); t.answers = t.answers || {};
-      t.answers[id] = { k, fx: e.fx, conf: e.p, pts: e.fx ? pts : [], loc: $("#lo").value.trim(), type: $("#ty").value.trim(), sub: e.fx && $("#su").checked, com: $("#co").value.trim(), at: new Date().toISOString() };
+      t.answers[id] = { k, fx: e.fx, conf: e.p, pts: e.fx ? pts : [], loc: $("#lo").value.trim(), type: "", sub: e.fx && $("#su").checked, com: $("#co").value.trim(), at: new Date().toISOString() };
       t.pos = idx; store.set(t); Object.assign(ans, t.answers); return true; };
     const goTo = i => { setPos(i); draw(); scrollTo(0, 0); };
     const advance = () => { let ok = false; try { ok = save(); } catch (er) { toast("⚠︎ " + er.message); console.error(er); }
@@ -574,7 +573,7 @@ function tabRelecteur() {
     $("#lb").oninput = e => { fil.b = e.target.value; V.setFilter(fil); }; $("#lc").oninput = e => { fil.c = e.target.value; V.setFilter(fil); };
     $("#li").onchange = e => { fil.inv = e.target.checked; V.setFilter(fil); };
     $("#fsb").onclick = full;
-    ["#lo", "#ty"].forEach(q => $(q).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }));
+    ["#lo"].forEach(q => $(q).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }));
     $("#chg").onclick = e => { e.preventDefault(); if (!confirm(`Quitter le relecteur ${s.reviewer} sur cet appareil ?` + (SY() ? " (sa progression reste enregistrée en ligne)" : " (exportez d'abord le CSV)"))) return; pushNow(); store.clear(); document.onkeydown = null; tabRelecteur(); };
     tap($("#nx"), advance);
     tap($("#pv"), () => { save(); if (idx > 0) goTo(idx - 1); });
@@ -681,7 +680,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797889310";
+const BUILD = "1797889384";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
