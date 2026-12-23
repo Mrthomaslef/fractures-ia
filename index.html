@@ -152,7 +152,7 @@ const idb = (mode, fn) => new Promise(res => { try { const r = indexedDB.open("b
 } catch { res(null); } });
 async function storeInit() { let v = null; try { v = JSON.parse(localStorage.getItem(LS)); } catch {}
   if (!v) { const x = await idb("readonly", s => s.get(LS)); try { v = x ? JSON.parse(x) : null; } catch {} }
-  MEM = v || {}; }
+  MEM = v || {}; if (/^MP/.test(MEM.reviewer || "") && MEM.reviewer !== "MP") MEM.reviewer = "MP"; }   // anciennes initiales « MPT » : refusées par le serveur
 const store = { get() { return JSON.parse(JSON.stringify(MEM || {})); },
   set(v, local) { MEM = v; const j = JSON.stringify(v);
     try { localStorage.setItem(LS, j); } catch { try { localStorage.removeItem(LS); } catch {} }
@@ -600,7 +600,7 @@ function importCsv(f) {
       let pts = []; try { pts = JSON.parse(r[ix("Points (image,x,y)")] || "[]"); } catch {}
       answers[id] = { k: kk, fx: e.fx, conf: e.p, pts, loc: r[ix("Localisation")] || "", type: r[ix("Type")] || "", sub: r[ix("Subtile ? (oui / non)")] === "oui", com: r[ix("Commentaire")] || "", at: r[ix("Horodatage")] || "" }; who = r[ix("Relecteur")] || who; });
     const seed = +((H.length && rows[0] && rows[0][ix("Graine")]) || Date.now() % 100000);
-    store.set({ reviewer: who || "?", seed, answers, startedAt: new Date().toISOString() }); toast(`${Object.keys(answers).length} réponses restaurées`); tabRelecteur(); };
+    store.set({ reviewer: /^MP/.test(who) ? "MP" : who || "?", seed, answers, startedAt: new Date().toISOString() }); toast(`${Object.keys(answers).length} réponses restaurées`); tabRelecteur(); };
   rd.readAsText(f);
 }
 async function exportCsv() {
@@ -683,7 +683,7 @@ async function gate() {
   $("#ok").onclick = submit; $("#code").addEventListener("keydown", e => { if (e.key === "Enter") submit(); }); $("#code").focus();
 }
 /* mise à jour automatique : GitHub Pages laisse le navigateur garder l'ancienne page jusqu'à 10 min */
-const BUILD = "1797928612";
+const BUILD = "1798012629";
 (async () => { if (location.protocol === "file:") return;
   try { const h = await (await fetch(location.pathname + "?nc=" + Date.now(), { cache: "no-store" })).text();
     const m = h.match(/const BUILD = "(\d+)"/);
